@@ -47,7 +47,7 @@ func converterUsuarioResponse(usuario Usuario) UsuarioResponse {
 func obterIDUsuario(c *gin.Context) (int, bool) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil || id <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"erro": "ID de usuário inválido"})
+		ResponderErro(c, http.StatusBadRequest, "ID de usuário inválido")
 		return 0, false
 	}
 	return id, true
@@ -69,7 +69,7 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 			ORDER BY nome
 		`)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao consultar usuários"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar usuários")
 			return
 		}
 		defer linhas.Close()
@@ -78,13 +78,13 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 		for linhas.Next() {
 			var usuario Usuario
 			if err := linhas.Scan(&usuario.ID, &usuario.Nome, &usuario.Email, &usuario.Papel, &usuario.CriadoEm); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao ler os dados dos usuários"})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados dos usuários")
 				return
 			}
 			usuarios = append(usuarios, converterUsuarioResponse(usuario))
 		}
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro durante a leitura dos usuários"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura dos usuários")
 			return
 		}
 		c.JSON(http.StatusOK, usuarios)
@@ -102,11 +102,11 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 			WHERE id = ?
 		`, id).Scan(&usuario.ID, &usuario.Nome, &usuario.Email, &usuario.Papel, &usuario.CriadoEm)
 		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusNotFound, gin.H{"erro": "Usuário não encontrado"})
+			ResponderErro(c, http.StatusNotFound, "Usuário não encontrado")
 			return
 		}
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao consultar usuário"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar usuário")
 			return
 		}
 		c.JSON(http.StatusOK, converterUsuarioResponse(usuario))
@@ -115,42 +115,42 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 	grupo.POST("", func(c *gin.Context) {
 		var entrada criarUsuarioRequest
 		if err := c.ShouldBindJSON(&entrada); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": "Dados inválidos ou JSON malformado"})
+			ResponderErro(c, http.StatusBadRequest, "Dados inválidos ou JSON malformado")
 			return
 		}
 
 		entrada.Nome = strings.TrimSpace(entrada.Nome)
 		entrada.Email = normalizarEmail(entrada.Email)
 		if err := validarNome(entrada.Nome); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+			ResponderErro(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		if err := validarEmail(entrada.Email); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+			ResponderErro(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		if err := validarSenha(entrada.Senha); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+			ResponderErro(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		if err := validarPapel(entrada.Papel); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+			ResponderErro(c, http.StatusBadRequest, err.Error())
 			return
 		}
 
 		duplicado, err := emailJaCadastrado(db, entrada.Email, 0)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao verificar e-mail"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao verificar e-mail")
 			return
 		}
 		if duplicado {
-			c.JSON(http.StatusConflict, gin.H{"erro": "Este e-mail já está cadastrado"})
+			ResponderErro(c, http.StatusConflict, "Este e-mail já está cadastrado")
 			return
 		}
 
 		hash, err := gerarHashSenha(entrada.Senha)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao proteger a senha"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao proteger a senha")
 			return
 		}
 		resultado, err := db.Exec(`
@@ -159,16 +159,16 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 		`, entrada.Nome, entrada.Email, hash, entrada.Papel)
 		if err != nil {
 			if ehEmailDuplicado(err) {
-				c.JSON(http.StatusConflict, gin.H{"erro": "Este e-mail já está cadastrado"})
+				ResponderErro(c, http.StatusConflict, "Este e-mail já está cadastrado")
 				return
 			}
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao cadastrar usuário"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao cadastrar usuário")
 			return
 		}
 
 		id, err := resultado.LastInsertId()
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Usuário cadastrado, mas não foi possível obter seu ID"})
+			ResponderErro(c, http.StatusInternalServerError, "Usuário cadastrado, mas não foi possível obter seu ID")
 			return
 		}
 		var usuario Usuario
@@ -178,7 +178,7 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 			WHERE id = ?
 		`, id).Scan(&usuario.ID, &usuario.Nome, &usuario.Email, &usuario.Papel, &usuario.CriadoEm)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Usuário cadastrado, mas não foi possível consultá-lo"})
+			ResponderErro(c, http.StatusInternalServerError, "Usuário cadastrado, mas não foi possível consultá-lo")
 			return
 		}
 		c.JSON(http.StatusCreated, converterUsuarioResponse(usuario))
@@ -191,13 +191,13 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 		}
 		var entrada atualizarUsuarioRequest
 		if err := c.ShouldBindJSON(&entrada); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": "Dados inválidos ou JSON malformado"})
+			ResponderErro(c, http.StatusBadRequest, "Dados inválidos ou JSON malformado")
 			return
 		}
 
 		tx, err := db.Begin()
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao iniciar atualização"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao iniciar atualização")
 			return
 		}
 		defer tx.Rollback()
@@ -209,32 +209,38 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 			WHERE id = ?
 		`, id).Scan(&usuarioAtual.ID, &usuarioAtual.Nome, &usuarioAtual.Email, &usuarioAtual.SenhaHash, &usuarioAtual.Papel, &usuarioAtual.CriadoEm)
 		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusNotFound, gin.H{"erro": "Usuário não encontrado"})
+			ResponderErro(c, http.StatusNotFound, "Usuário não encontrado")
 			return
 		}
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao consultar usuário"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar usuário")
 			return
 		}
 
 		entrada.Nome = strings.TrimSpace(entrada.Nome)
 		entrada.Email = normalizarEmail(entrada.Email)
 		if err := validarNome(entrada.Nome); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+			ResponderErro(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		if err := validarEmail(entrada.Email); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+			ResponderErro(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		if err := validarPapel(entrada.Papel); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+			ResponderErro(c, http.StatusBadRequest, err.Error())
 			return
 		}
 
 		autenticadoID, existe := c.Get("usuario_id")
-		if existe && autenticadoID.(int) == id && entrada.Papel != usuarioAtual.Papel {
-			c.JSON(http.StatusForbidden, gin.H{"erro": "Não é permitido alterar o próprio papel"})
+		if !existe {
+			ResponderErro(c, http.StatusUnauthorized, "Usuário não autenticado")
+			return
+		}
+
+		idAutenticado, ok := autenticadoID.(int)
+		if !ok {
+			ResponderErro(c, http.StatusUnauthorized, "Identificação do usuário inválida")
 			return
 		}
 
@@ -244,13 +250,18 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 				"SELECT COUNT(*) FROM usuarios WHERE papel = ?",
 				PapelAdmin,
 			).Scan(&totalAdmins); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao verificar administradores"})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao verificar administradores")
 				return
 			}
 			if totalAdmins <= 1 {
-				c.JSON(http.StatusConflict, gin.H{"erro": "Não é permitido rebaixar o último administrador"})
+				ResponderErro(c, http.StatusConflict, "Não é permitido rebaixar o último administrador")
 				return
 			}
+		}
+
+		if idAutenticado == id && entrada.Papel != usuarioAtual.Papel {
+			ResponderErro(c, http.StatusForbidden, "Não é permitido alterar o próprio papel")
+			return
 		}
 
 		var quantidadeDuplicados int
@@ -260,23 +271,23 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 			id,
 		).Scan(&quantidadeDuplicados)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao verificar e-mail"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao verificar e-mail")
 			return
 		}
 		if quantidadeDuplicados > 0 {
-			c.JSON(http.StatusConflict, gin.H{"erro": "Este e-mail já está cadastrado"})
+			ResponderErro(c, http.StatusConflict, "Este e-mail já está cadastrado")
 			return
 		}
 
 		novoHash := usuarioAtual.SenhaHash
 		if entrada.Senha != nil {
 			if err := validarSenha(*entrada.Senha); err != nil {
-				c.JSON(http.StatusBadRequest, gin.H{"erro": err.Error()})
+				ResponderErro(c, http.StatusBadRequest, err.Error())
 				return
 			}
 			novoHash, err = gerarHashSenha(*entrada.Senha)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao proteger a senha"})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao proteger a senha")
 				return
 			}
 		}
@@ -288,14 +299,14 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 		`, entrada.Nome, entrada.Email, novoHash, entrada.Papel, id)
 		if err != nil {
 			if ehEmailDuplicado(err) {
-				c.JSON(http.StatusConflict, gin.H{"erro": "Este e-mail já está cadastrado"})
+				ResponderErro(c, http.StatusConflict, "Este e-mail já está cadastrado")
 				return
 			}
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao atualizar usuário"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao atualizar usuário")
 			return
 		}
 		if err := tx.Commit(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao confirmar atualização"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao confirmar atualização")
 			return
 		}
 
@@ -306,7 +317,7 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 			WHERE id = ?
 		`, id).Scan(&usuarioAtualizado.ID, &usuarioAtualizado.Nome, &usuarioAtualizado.Email, &usuarioAtualizado.Papel, &usuarioAtualizado.CriadoEm)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Usuário atualizado, mas não foi possível consultá-lo"})
+			ResponderErro(c, http.StatusInternalServerError, "Usuário atualizado, mas não foi possível consultá-lo")
 			return
 		}
 		c.JSON(http.StatusOK, converterUsuarioResponse(usuarioAtualizado))
@@ -319,14 +330,20 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 		}
 
 		autenticadoID, existe := c.Get("usuario_id")
-		if existe && autenticadoID.(int) == id {
-			c.JSON(http.StatusForbidden, gin.H{"erro": "Não é permitido excluir a própria conta"})
+		if !existe {
+			ResponderErro(c, http.StatusUnauthorized, "Usuário não autenticado")
+			return
+		}
+
+		idAutenticado, ok := autenticadoID.(int)
+		if !ok {
+			ResponderErro(c, http.StatusUnauthorized, "Identificação do usuário inválida")
 			return
 		}
 
 		tx, err := db.Begin()
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao iniciar exclusão"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao iniciar exclusão")
 			return
 		}
 		defer tx.Rollback()
@@ -334,45 +351,51 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 		var papel string
 		err = tx.QueryRow("SELECT papel FROM usuarios WHERE id = ?", id).Scan(&papel)
 		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusNotFound, gin.H{"erro": "Usuário não encontrado"})
+			ResponderErro(c, http.StatusNotFound, "Usuário não encontrado")
 			return
 		}
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao consultar usuário"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar usuário")
 			return
 		}
 
+		// Impede a exclusão do último administrador antes de verificar autoexclusão.
 		if papel == PapelAdmin {
 			var totalAdmins int
 			if err := tx.QueryRow(
 				"SELECT COUNT(*) FROM usuarios WHERE papel = ?",
 				PapelAdmin,
 			).Scan(&totalAdmins); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao verificar administradores"})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao verificar administradores")
 				return
 			}
 			if totalAdmins <= 1 {
-				c.JSON(http.StatusConflict, gin.H{"erro": "Não é permitido excluir o último administrador"})
+				ResponderErro(c, http.StatusConflict, "Não é permitido excluir o último administrador")
 				return
 			}
 		}
 
+		if idAutenticado == id {
+			ResponderErro(c, http.StatusForbidden, "Não é permitido excluir a própria conta")
+			return
+		}
+
 		resultado, err := tx.Exec("DELETE FROM usuarios WHERE id = ?", id)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao excluir usuário"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao excluir usuário")
 			return
 		}
 		afetados, err := resultado.RowsAffected()
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao verificar exclusão"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao verificar exclusão")
 			return
 		}
 		if afetados == 0 {
-			c.JSON(http.StatusNotFound, gin.H{"erro": "Usuário não encontrado"})
+			ResponderErro(c, http.StatusNotFound, "Usuário não encontrado")
 			return
 		}
 		if err := tx.Commit(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"erro": "Erro ao confirmar exclusão"})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao confirmar exclusão")
 			return
 		}
 		c.Status(http.StatusNoContent)

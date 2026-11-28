@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -52,9 +53,7 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 		var entrada loginRequest
 
 		if err := c.ShouldBindJSON(&entrada); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"erro": "Dados inválidos",
-			})
+			ResponderErro(c, http.StatusBadRequest, "Dados inválidos")
 			return
 		}
 
@@ -77,15 +76,12 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 
 		if err != nil {
 			if err != sql.ErrNoRows {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao realizar login",
-				})
+				log.Printf("Erro ao consultar usuário durante login: %v", err)
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao realizar login")
 				return
 			}
 
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"erro": "e-mail ou senha inválidos",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "e-mail ou senha inválidos")
 			return
 		}
 
@@ -93,17 +89,14 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 			[]byte(usuario.SenhaHash),
 			[]byte(entrada.Senha),
 		); err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"erro": "e-mail ou senha inválidos",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "e-mail ou senha inválidos")
 			return
 		}
 
 		token, err := gerarToken(usuario)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Não foi possível gerar o token",
-			})
+			log.Printf("Erro ao gerar token de autenticação: %v", err)
+			ResponderErro(c, http.StatusInternalServerError, "Não foi possível gerar o token")
 			return
 		}
 
@@ -131,9 +124,7 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 
 		secret := os.Getenv("JWT_SECRET")
 		if secret == "" {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
-				"erro": "Configuração de autenticação indisponível",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Configuração de autenticação indisponível")
 			return
 		}
 
@@ -143,9 +134,7 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 		if len(partes) != 2 ||
 			!strings.EqualFold(partes[0], "Bearer") ||
 			strings.TrimSpace(partes[1]) == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"erro": "Token de autenticação ausente ou inválido",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Token de autenticação ausente ou inválido")
 			return
 		}
 
@@ -165,17 +154,13 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 		)
 
 		if err != nil || !token.Valid {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"erro": "Token de autenticação inválido ou expirado",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Token de autenticação inválido ou expirado")
 			return
 		}
 
 		id, err := strconv.Atoi(claims.Subject)
 		if err != nil || id <= 0 {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"erro": "Token de autenticação inválido",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Token de autenticação inválido")
 			return
 		}
 
@@ -185,15 +170,18 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 			id,
 		).Scan(&papelAtual)
 		if err == sql.ErrNoRows {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"erro": "Usuário inexistente",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Usuário inexistente")
 			return
 		}
-		if err != nil || validarPapel(papelAtual) != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"erro": "Usuário ou papel inválido",
-			})
+
+		if err != nil {
+			log.Printf("Erro ao consultar usuário autenticado: %v", err)
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao validar autenticação")
+			return
+		}
+
+		if validarPapel(papelAtual) != nil {
+			ResponderErro(c, http.StatusUnauthorized, "Usuário ou papel inválido")
 			return
 		}
 
@@ -220,32 +208,24 @@ func RequireRole(papeis ...string) gin.HandlerFunc {
 
 	return func(c *gin.Context) {
 		if !configuracaoValida || len(autorizados) == 0 {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
-				"erro": "Configuração de autorização inválida",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Configuração de autorização inválida")
 			return
 		}
 
 		valorPapel, existe := c.Get("usuario_papel")
 		if !existe {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"erro": "Usuário não autenticado",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Usuário não autenticado")
 			return
 		}
 
 		papel, ok := valorPapel.(string)
 		if !ok || validarPapel(papel) != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"erro": "Papel de usuário ausente ou inválido",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Papel de usuário ausente ou inválido")
 			return
 		}
 
 		if _, permitido := autorizados[papel]; !permitido {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"erro": "Acesso não autorizado para este papel",
-			})
+			ResponderErro(c, http.StatusForbidden, "Acesso não autorizado para este papel")
 			return
 		}
 
@@ -258,17 +238,13 @@ func authMeHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, existe := c.Get("usuario_id")
 		if !existe {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"erro": "Usuário não autenticado",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Usuário não autenticado")
 			return
 		}
 
 		papel, existe := c.Get("usuario_papel")
 		if !existe {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"erro": "Usuário não autenticado",
-			})
+			ResponderErro(c, http.StatusUnauthorized, "Usuário não autenticado")
 			return
 		}
 

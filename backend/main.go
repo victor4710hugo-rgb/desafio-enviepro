@@ -49,8 +49,21 @@ func main() {
 		log.Fatal("Erro ao popular banco:", err)
 	}
 
+	router := configurarRotas(db)
+
+	log.Println("Servidor iniciado em http://localhost:8080")
+
+	if err := router.Run(":8080"); err != nil {
+		log.Fatal("Erro ao iniciar servidor:", err)
+	}
+}
+
+func configurarRotas(db *sql.DB) *gin.Engine {
 	// Configura o servidor Gin.
 	router := gin.Default()
+	router.NoRoute(func(c *gin.Context) {
+		ResponderErro(c, http.StatusNotFound, "Rota não encontrada")
+	})
 
 	if err := router.SetTrustedProxies(nil); err != nil {
 		log.Fatal("Erro ao configurar proxies:", err)
@@ -97,9 +110,7 @@ func main() {
 		`)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar clientes",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar clientes")
 			return
 		}
 		defer linhas.Close()
@@ -123,9 +134,7 @@ func main() {
 			)
 
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados dos clientes",
-				})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados dos clientes")
 				return
 			}
 
@@ -142,9 +151,7 @@ func main() {
 		}
 
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura dos clientes",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura dos clientes")
 			return
 		}
 
@@ -171,9 +178,7 @@ func main() {
 		`)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar o funil de oportunidades",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar o funil de oportunidades")
 			return
 		}
 		defer linhas.Close()
@@ -186,9 +191,7 @@ func main() {
 			var valorTotal float64
 
 			if err := linhas.Scan(&etapa, &quantidade, &valorTotal); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados do funil",
-				})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados do funil")
 				return
 			}
 
@@ -200,9 +203,7 @@ func main() {
 		}
 
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura do funil",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura do funil")
 			return
 		}
 
@@ -236,9 +237,7 @@ func main() {
 		`)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar as oportunidades",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar as oportunidades")
 			return
 		}
 		defer linhas.Close()
@@ -266,9 +265,7 @@ func main() {
 			)
 
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados das oportunidades",
-				})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados das oportunidades")
 				return
 			}
 
@@ -287,9 +284,7 @@ func main() {
 		}
 
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura das oportunidades",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura das oportunidades")
 			return
 		}
 
@@ -332,9 +327,7 @@ func main() {
 		)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar o resumo das vendas",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar o resumo das vendas")
 			return
 		}
 
@@ -362,9 +355,7 @@ func main() {
 		`)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar as vendas",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar as vendas")
 			return
 		}
 
@@ -390,9 +381,7 @@ func main() {
 			)
 
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados das vendas",
-				})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados das vendas")
 				return
 			}
 
@@ -407,20 +396,14 @@ func main() {
 		}
 
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura das vendas",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura das vendas")
 			return
 		}
 
 		c.JSON(http.StatusOK, vendas)
 	})
 
-	log.Println("Servidor iniciado em http://localhost:8080")
-
-	if err := router.Run(":8080"); err != nil {
-		log.Fatal("Erro ao iniciar servidor:", err)
-	}
+	return router
 }
 
 func criarTabelas(db *sql.DB) error {
