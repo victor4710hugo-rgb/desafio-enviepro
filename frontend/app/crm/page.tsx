@@ -2,9 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+import { apiFetch } from "../lib/api";
 
 const LIMITE_DIAS_SEM_CONTATO = 15;
 
@@ -183,10 +181,10 @@ export default function CRMPage() {
         respostaOportunidades,
         respostaVendas,
       ] = await Promise.all([
-        fetch(`${API_URL}/clientes`, { cache: "no-store" }),
-        fetch(`${API_URL}/funil`, { cache: "no-store" }),
-        fetch(`${API_URL}/oportunidades`, { cache: "no-store" }),
-        fetch(`${API_URL}/vendas/resumo`, { cache: "no-store" }),
+        apiFetch("/clientes", { cache: "no-store" }),
+        apiFetch("/funil", { cache: "no-store" }),
+        apiFetch("/oportunidades", { cache: "no-store" }),
+        apiFetch("/vendas/resumo", { cache: "no-store" }),
       ]);
 
       if (

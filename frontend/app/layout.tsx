@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import AppShell from "./components/app-shell";
+import { AuthProvider } from "./contexts/auth-context";
 import "./globals.css";
 
 const geist = Geist({
@@ -25,7 +26,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${geist.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        <AuthProvider>
+          <AppShell>{children}</AppShell>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -2,9 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+import { API_URL, apiFetch } from "../lib/api";
 
 type Aba =
   | "empresa"
@@ -296,7 +294,7 @@ export default function ConfiguracoesPage() {
     try {
       setCarregandoAPI(true);
 
-      const resposta = await fetch(`${API_URL}/health`, {
+      const resposta = await apiFetch("/health", {
         cache: "no-store",
       });
 

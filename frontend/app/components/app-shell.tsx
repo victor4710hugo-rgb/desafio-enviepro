@@ -2,8 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useAuth } from "../contexts/auth-context";
+import { API_FORBIDDEN_EVENT } from "../lib/api";
 
 const navigation = [
   { label: "Início", href: "/", icon: "dashboard" },
@@ -115,9 +117,33 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
+
+  useEffect(() => {
+    if (loading || pathname === "/login") {
+      return;
+    }
+
+    if (!user) {
+      router.replace("/login");
+    } else if (pathname === "/") {
+      router.replace("/crm");
+    }
+  }, [loading, pathname, router, user]);
+
+  useEffect(() => {
+    const handleForbidden = () => setForbidden(true);
+
+    window.addEventListener(API_FORBIDDEN_EVENT, handleForbidden);
+    return () => {
+      window.removeEventListener(API_FORBIDDEN_EVENT, handleForbidden);
+    };
+  }, []);
 
   function closeMenu() {
     setMobileOpen(false);
@@ -131,8 +157,48 @@ export default function AppShell({
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
+  const forbiddenNotice = forbidden ? (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="fixed left-1/2 top-4 z-[100] flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-center justify-between gap-4 rounded-xl border border-red-400/20 bg-red-950/95 p-4 text-sm text-red-200 shadow-xl"
+    >
+      <p>
+        Você não tem permissão para executar esta ação ou acessar este recurso.
+      </p>
+      <button
+        type="button"
+        aria-label="Fechar aviso de acesso negado"
+        onClick={() => setForbidden(false)}
+        className="shrink-0 rounded-lg px-2 py-1 text-red-100/70 transition hover:bg-white/10 hover:text-white"
+      >
+        Fechar
+      </button>
+    </div>
+  ) : null;
+
+  if (pathname === "/login") {
+    return (
+      <>
+        {forbiddenNotice}
+        {children}
+      </>
+    );
+  }
+
+  if (loading || !user || pathname === "/") {
+    return (
+      <main className="app-background flex min-h-screen items-center justify-center text-white">
+        <p role="status">
+          {loading ? "Verificando sessão..." : "Redirecionando..."}
+        </p>
+      </main>
+    );
+  }
+
   return (
     <div className="app-background min-h-screen text-white">
+      {forbiddenNotice}
       {mobileOpen && (
         <button
           type="button"

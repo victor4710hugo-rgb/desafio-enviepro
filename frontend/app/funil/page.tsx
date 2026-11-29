@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "../lib/api";
 
 type EtapaFunil = {
   etapa: string;
@@ -20,8 +21,6 @@ type Oportunidade = {
   cliente_email: string;
   cliente_telefone: string;
 };
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 const ORDEM_ETAPAS = [
   "Prospecção",
@@ -167,8 +166,8 @@ export default function FunilPage() {
       setCarregando(true);
 
       const [respostaFunil, respostaOportunidades] = await Promise.all([
-        fetch(`${API_URL}/funil`, { cache: "no-store" }),
-        fetch(`${API_URL}/oportunidades`, { cache: "no-store" }),
+        apiFetch("/funil", { cache: "no-store" }),
+        apiFetch("/oportunidades", { cache: "no-store" }),
       ]);
 
       if (!respostaFunil.ok) {

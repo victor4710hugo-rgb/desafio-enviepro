@@ -2,8 +2,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { apiFetch } from "../lib/api";
 
-const API_URL = "http://localhost:8080";
 const SEM_VALOR = "(Sem informação)";
 
 type Cliente = {
@@ -269,7 +269,7 @@ export default function ClientesPage() {
   useEffect(() => {
     async function carregarClientes() {
       try {
-        const resposta = await fetch(`${API_URL}/clientes`, {
+        const resposta = await apiFetch("/clientes", {
           cache: "no-store",
         });
 

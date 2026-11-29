@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "../lib/api";
 
 type Venda = {
   id: number;
@@ -18,8 +19,6 @@ type ResumoVendas = {
   total_vendido: number;
   ticket_medio: number;
 };
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 function moeda(valor: number) {
   return new Intl.NumberFormat("pt-BR", {
@@ -183,8 +182,8 @@ export default function VendasPage() {
       setCarregando(true);
 
       const [respostaVendas, respostaResumo] = await Promise.all([
-        fetch(`${API_URL}/vendas`, { cache: "no-store" }),
-        fetch(`${API_URL}/vendas/resumo`, { cache: "no-store" }),
+        apiFetch("/vendas", { cache: "no-store" }),
+        apiFetch("/vendas/resumo", { cache: "no-store" }),
       ]);
 
       if (!respostaVendas.ok) {
