@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -20,21 +21,32 @@ type loginRequest struct {
 }
 
 type jwtClaims struct {
-	Papel string `json:"papel"`
+	Papel        string `json:"papel"`
+	TokenVersion *int   `json:"token_version"`
 	jwt.RegisteredClaims
+}
+
+func obterJWTSecret() ([]byte, error) {
+	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if len([]byte(secret)) < 32 {
+		return nil, errors.New("JWT_SECRET deve possuir pelo menos 32 bytes")
+	}
+	return []byte(secret), nil
 }
 
 // Gera um token JWT assinado com HS256 e validade de 8 horas.
 func gerarToken(usuario Usuario) (string, error) {
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		return "", jwt.ErrTokenUnverifiable
+	secret, err := obterJWTSecret()
+	if err != nil {
+		return "", err
 	}
 
 	agora := time.Now()
+	tokenVersion := usuario.TokenVersion
 
 	claims := jwtClaims{
-		Papel: usuario.Papel,
+		Papel:        usuario.Papel,
+		TokenVersion: &tokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   strconv.Itoa(usuario.ID),
 			IssuedAt:  jwt.NewNumericDate(agora),
@@ -44,7 +56,7 @@ func gerarToken(usuario Usuario) (string, error) {
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
-	return token.SignedString([]byte(secret))
+	return token.SignedString(secret)
 }
 
 // Realiza o login e devolve o token e os dados públicos do usuário.
@@ -62,7 +74,7 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 		var usuario Usuario
 
 		err := db.QueryRow(`
-			SELECT id, nome, email, senha_hash, papel, criado_em
+			SELECT id, nome, email, senha_hash, papel, criado_em, token_version
 			FROM usuarios
 			WHERE email = ?
 		`, email).Scan(
@@ -72,6 +84,7 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 			&usuario.SenhaHash,
 			&usuario.Papel,
 			&usuario.CriadoEm,
+			&usuario.TokenVersion,
 		)
 
 		if err != nil {
@@ -122,8 +135,8 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		secret := os.Getenv("JWT_SECRET")
-		if secret == "" {
+		secret, err := obterJWTSecret()
+		if err != nil {
 			ResponderErro(c, http.StatusInternalServerError, "Configuração de autenticação indisponível")
 			return
 		}
@@ -147,13 +160,14 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 				if token.Method != jwt.SigningMethodHS256 {
 					return nil, jwt.ErrSignatureInvalid
 				}
-				return []byte(secret), nil
+				return secret, nil
 			},
 			jwt.WithValidMethods([]string{"HS256"}),
 			jwt.WithExpirationRequired(),
+			jwt.WithIssuedAt(),
 		)
 
-		if err != nil || !token.Valid {
+		if err != nil || !token.Valid || claims.IssuedAt == nil {
 			ResponderErro(c, http.StatusUnauthorized, "Token de autenticação inválido ou expirado")
 			return
 		}
@@ -165,10 +179,11 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 		}
 
 		var papelAtual string
+		var tokenVersionAtual int
 		err = db.QueryRow(
-			"SELECT papel FROM usuarios WHERE id = ?",
+			"SELECT papel, token_version FROM usuarios WHERE id = ?",
 			id,
-		).Scan(&papelAtual)
+		).Scan(&papelAtual, &tokenVersionAtual)
 		if err == sql.ErrNoRows {
 			ResponderErro(c, http.StatusUnauthorized, "Usuário inexistente")
 			return
@@ -177,6 +192,11 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 		if err != nil {
 			log.Printf("Erro ao consultar usuário autenticado: %v", err)
 			ResponderErro(c, http.StatusInternalServerError, "Erro ao validar autenticação")
+			return
+		}
+
+		if claims.TokenVersion == nil || *claims.TokenVersion != tokenVersionAtual {
+			ResponderErro(c, http.StatusUnauthorized, "Token de autenticação inválido ou revogado")
 			return
 		}
 

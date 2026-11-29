@@ -244,7 +244,7 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 			return
 		}
 
-		if usuarioAtual.Papel == PapelAdmin && entrada.Papel == PapelVendedor {
+		if usuarioAtual.Papel == PapelAdmin && entrada.Papel != PapelAdmin {
 			var totalAdmins int
 			if err := tx.QueryRow(
 				"SELECT COUNT(*) FROM usuarios WHERE papel = ?",
@@ -280,6 +280,7 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 		}
 
 		novoHash := usuarioAtual.SenhaHash
+		incrementarTokenVersion := 0
 		if entrada.Senha != nil {
 			if err := validarSenha(*entrada.Senha); err != nil {
 				ResponderErro(c, http.StatusBadRequest, err.Error())
@@ -290,13 +291,15 @@ func registrarRotasUsuarios(router *gin.Engine, db *sql.DB) {
 				ResponderErro(c, http.StatusInternalServerError, "Erro ao proteger a senha")
 				return
 			}
+			incrementarTokenVersion = 1
 		}
 
 		_, err = tx.Exec(`
 			UPDATE usuarios
-			SET nome = ?, email = ?, senha_hash = ?, papel = ?
+			SET nome = ?, email = ?, senha_hash = ?, papel = ?,
+				token_version = token_version + ?
 			WHERE id = ?
-		`, entrada.Nome, entrada.Email, novoHash, entrada.Papel, id)
+		`, entrada.Nome, entrada.Email, novoHash, entrada.Papel, incrementarTokenVersion, id)
 		if err != nil {
 			if ehEmailDuplicado(err) {
 				ResponderErro(c, http.StatusConflict, "Este e-mail já está cadastrado")
