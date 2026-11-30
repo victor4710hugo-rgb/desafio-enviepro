@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
-	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -15,38 +15,38 @@ import (
 
 func main() {
 	if err := godotenv.Load("../.env"); err != nil {
-		log.Fatal("Erro ao carregar ../.env:", err)
+		log.Fatal("Falha ao carregar a configuração")
 	}
-	if os.Getenv("JWT_SECRET") == "" {
-		log.Fatal("JWT_SECRET não configurado")
+	if _, err := obterJWTSecret(); err != nil {
+		log.Fatal("Falha na validação da configuração de autenticação")
 	}
 
 	// Abre o banco SQLite. Se não existir, será criado.
 	db, err := sql.Open("sqlite", "./crm.db")
 	if err != nil {
-		log.Fatal("Erro ao abrir banco:", err)
+		log.Fatal("Falha ao abrir o banco de dados")
 	}
 	defer db.Close()
 
 	db.SetMaxOpenConns(1)
 
 	if err := db.Ping(); err != nil {
-		log.Fatal("Erro ao conectar ao banco:", err)
+		log.Fatal("Falha ao conectar ao banco de dados")
 	}
 
 	log.Println("Banco SQLite conectado!")
 
 	// Cria as tabelas do CRM.
 	if err := criarTabelas(db); err != nil {
-		log.Fatal("Erro ao criar tabelas:", err)
+		log.Fatal("Falha ao preparar as tabelas do banco de dados")
 	}
 
 	if err := criarAdminInicial(db); err != nil {
-		log.Fatal("Erro ao criar administrador inicial:", err)
+		log.Fatal("Falha ao preparar o usuário administrador inicial")
 	}
 
 	if err := popularBanco(db); err != nil {
-		log.Fatal("Erro ao popular banco:", err)
+		log.Fatal("Falha ao preparar os dados iniciais")
 	}
 
 	router := configurarRotas(db)
@@ -54,19 +54,21 @@ func main() {
 	log.Println("Servidor iniciado em http://localhost:8080")
 
 	if err := router.Run(":8080"); err != nil {
-		log.Fatal("Erro ao iniciar servidor:", err)
+		log.Fatal("Falha ao iniciar o servidor")
 	}
 }
 
 func configurarRotas(db *sql.DB) *gin.Engine {
 	// Configura o servidor Gin.
-	router := gin.Default()
+	gin.SetMode(gin.ReleaseMode)
+	router := gin.New()
+	router.Use(diagnosticoRequisicaoSegura(), recuperarPanicSeguro())
 	router.NoRoute(func(c *gin.Context) {
 		ResponderErro(c, http.StatusNotFound, "Rota não encontrada")
 	})
 
 	if err := router.SetTrustedProxies(nil); err != nil {
-		log.Fatal("Erro ao configurar proxies:", err)
+		log.Fatal("Falha ao configurar os proxies confiáveis")
 	}
 
 	config := cors.DefaultConfig()
@@ -93,70 +95,11 @@ func configurarRotas(db *sql.DB) *gin.Engine {
 		})
 	})
 
-	// Lista todos os clientes cadastrados.
-	router.GET("/clientes", func(c *gin.Context) {
-		linhas, err := db.Query(`
-			SELECT
-				id,
-				nome,
-				empresa,
-				email,
-				telefone,
-				status,
-				responsavel,
-				ultimo_contato
-			FROM clientes
-			ORDER BY nome
-		`)
-
-		if err != nil {
-			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar clientes")
-			return
-		}
-		defer linhas.Close()
-
-		clientes := []gin.H{}
-
-		for linhas.Next() {
-			var id int
-			var nome, empresa, email string
-			var telefone, status, responsavel, ultimoContato sql.NullString
-
-			err := linhas.Scan(
-				&id,
-				&nome,
-				&empresa,
-				&email,
-				&telefone,
-				&status,
-				&responsavel,
-				&ultimoContato,
-			)
-
-			if err != nil {
-				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados dos clientes")
-				return
-			}
-
-			clientes = append(clientes, gin.H{
-				"id":             id,
-				"nome":           nome,
-				"empresa":        empresa,
-				"email":          email,
-				"telefone":       telefone.String,
-				"status":         status.String,
-				"responsavel":    responsavel.String,
-				"ultimo_contato": ultimoContato.String,
-			})
-		}
-
-		if err := linhas.Err(); err != nil {
-			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura dos clientes")
-			return
-		}
-
-		c.JSON(http.StatusOK, clientes)
-	})
+	router.GET("/clientes", listarClientesHandler(db))
+	router.GET("/clientes/:id", obterClienteHandler(db))
+	router.POST("/clientes", criarClienteHandler(db))
+	router.PUT("/clientes/:id", atualizarClienteHandler(db))
+	router.DELETE("/clientes/:id", excluirClienteHandler(db))
 
 	// Apresenta o resumo das oportunidades por etapa do funil.
 	router.GET("/funil", func(c *gin.Context) {
@@ -443,8 +386,9 @@ func criarTabelas(db *sql.DB) error {
 			nome TEXT NOT NULL,
 			email TEXT NOT NULL UNIQUE,
 			senha_hash TEXT NOT NULL,
-			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor')),
-			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor', 'consulta')),
+			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			token_version INTEGER NOT NULL DEFAULT 0
 		);`,
 	}
 
@@ -454,5 +398,124 @@ func criarTabelas(db *sql.DB) error {
 		}
 	}
 
+	colunas, err := db.Query("PRAGMA table_info(usuarios)")
+	if err != nil {
+		return err
+	}
+
+	tokenVersionExiste := false
+	for colunas.Next() {
+		var cid, notNull, primaryKey int
+		var nome, tipo string
+		var valorPadrao sql.NullString
+		if err := colunas.Scan(&cid, &nome, &tipo, &notNull, &valorPadrao, &primaryKey); err != nil {
+			colunas.Close()
+			return err
+		}
+		if nome == "token_version" {
+			tokenVersionExiste = true
+		}
+	}
+	if err := colunas.Err(); err != nil {
+		colunas.Close()
+		return err
+	}
+	if err := colunas.Close(); err != nil {
+		return err
+	}
+
+	if !tokenVersionExiste {
+		if _, err := db.Exec(
+			"ALTER TABLE usuarios ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
+		); err != nil {
+			return err
+		}
+	}
+
+	if err := migrarPapelConsultaUsuarios(db); err != nil {
+		return err
+	}
+
 	return nil
+}
+
+func migrarPapelConsultaUsuarios(db *sql.DB) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var schema string
+	if err := tx.QueryRow(
+		"SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'usuarios'",
+	).Scan(&schema); err != nil {
+		return err
+	}
+	if strings.Contains(schema, "'consulta'") {
+		return nil
+	}
+
+	var sequencia int64
+	err = tx.QueryRow(
+		"SELECT seq FROM sqlite_sequence WHERE name = 'usuarios'",
+	).Scan(&sequencia)
+	if err != nil && err != sql.ErrNoRows {
+		return err
+	}
+
+	if _, err := tx.Exec(`
+		CREATE TABLE usuarios_consulta_migracao (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			nome TEXT NOT NULL,
+			email TEXT NOT NULL UNIQUE,
+			senha_hash TEXT NOT NULL,
+			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor', 'consulta')),
+			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			token_version INTEGER NOT NULL DEFAULT 0
+		)
+	`); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(`
+		INSERT INTO usuarios_consulta_migracao
+			(id, nome, email, senha_hash, papel, criado_em, token_version)
+		SELECT id, nome, email, senha_hash, papel, criado_em, token_version
+		FROM usuarios
+	`); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec("DROP TABLE usuarios"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(
+		"ALTER TABLE usuarios_consulta_migracao RENAME TO usuarios",
+	); err != nil {
+		return err
+	}
+
+	resultado, err := tx.Exec(`
+		UPDATE sqlite_sequence
+		SET seq = CASE WHEN seq < ? THEN ? ELSE seq END
+		WHERE name = 'usuarios'
+	`, sequencia, sequencia)
+	if err != nil {
+		return err
+	}
+	afetados, err := resultado.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if afetados == 0 {
+		if _, err := tx.Exec(
+			"INSERT INTO sqlite_sequence (name, seq) VALUES ('usuarios', ?)",
+			sequencia,
+		); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }

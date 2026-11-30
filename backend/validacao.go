@@ -20,6 +20,11 @@ const (
 var papeisValidos = []string{PapelAdmin, PapelVendedor}
 
 const (
+	statusClienteAtivo   = "Ativo"
+	statusClienteInativo = "Inativo"
+)
+
+const (
 	senhaMinimoCaracteres = 8
 	senhaMaximoBytes      = 72
 	emailMaximoBytes      = 254
@@ -35,6 +40,60 @@ func validarNome(nome string) error {
 		return errors.New("o nome é obrigatório e não pode estar vazio")
 	}
 	return nil
+}
+
+func validarStatusCliente(status string) error {
+	if strings.TrimSpace(status) == "" {
+		return errors.New("o status é obrigatório")
+	}
+
+	switch status {
+	case statusClienteAtivo, statusClienteInativo:
+		return nil
+	default:
+		return errors.New("status inválido: use Ativo ou Inativo")
+	}
+}
+
+func validarDadosCliente(
+	nome, empresa, email, status, responsavel string,
+) error {
+	if err := validarNome(nome); err != nil {
+		return err
+	}
+	if strings.TrimSpace(empresa) == "" {
+		return errors.New("a empresa é obrigatória e não pode estar vazia")
+	}
+	if err := validarEmail(email); err != nil {
+		return err
+	}
+	if err := validarStatusCliente(status); err != nil {
+		return err
+	}
+	if strings.TrimSpace(responsavel) == "" {
+		return errors.New("o responsável é obrigatório e não pode estar vazio")
+	}
+	return nil
+}
+
+func validarCriarCliente(entrada CriarClienteRequest) error {
+	return validarDadosCliente(
+		entrada.Nome,
+		entrada.Empresa,
+		entrada.Email,
+		entrada.Status,
+		entrada.Responsavel,
+	)
+}
+
+func validarAtualizarCliente(entrada AtualizarClienteRequest) error {
+	return validarDadosCliente(
+		entrada.Nome,
+		entrada.Empresa,
+		entrada.Email,
+		entrada.Status,
+		entrada.Responsavel,
+	)
 }
 
 func normalizarEmail(email string) string {
