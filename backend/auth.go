@@ -89,7 +89,7 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 
 		if err != nil {
 			if err != sql.ErrNoRows {
-				log.Printf("Erro ao consultar usuário durante login: %v", err)
+				log.Printf("event=auth_login result=database_error")
 				ResponderErro(c, http.StatusInternalServerError, "Erro ao realizar login")
 				return
 			}
@@ -108,7 +108,7 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 
 		token, err := gerarToken(usuario)
 		if err != nil {
-			log.Printf("Erro ao gerar token de autenticação: %v", err)
+			log.Printf("event=auth_token result=generation_error")
 			ResponderErro(c, http.StatusInternalServerError, "Não foi possível gerar o token")
 			return
 		}
@@ -178,19 +178,20 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		var nome string
 		var papelAtual string
 		var tokenVersionAtual int
 		err = db.QueryRow(
-			"SELECT papel, token_version FROM usuarios WHERE id = ?",
+			"SELECT nome, papel, token_version FROM usuarios WHERE id = ?",
 			id,
-		).Scan(&papelAtual, &tokenVersionAtual)
+		).Scan(&nome, &papelAtual, &tokenVersionAtual)
 		if err == sql.ErrNoRows {
 			ResponderErro(c, http.StatusUnauthorized, "Usuário inexistente")
 			return
 		}
 
 		if err != nil {
-			log.Printf("Erro ao consultar usuário autenticado: %v", err)
+			log.Printf("event=auth_me result=database_error")
 			ResponderErro(c, http.StatusInternalServerError, "Erro ao validar autenticação")
 			return
 		}
@@ -207,6 +208,7 @@ func Auth(db *sql.DB) gin.HandlerFunc {
 
 		c.Set("usuario_id", id)
 		c.Set("usuario_papel", papelAtual)
+		c.Set("usuario_nome", nome)
 
 		c.Next()
 	}
@@ -262,6 +264,12 @@ func authMeHandler() gin.HandlerFunc {
 			return
 		}
 
+		nome, existe := c.Get("usuario_nome")
+		if !existe {
+			ResponderErro(c, http.StatusUnauthorized, "Usuário não autenticado")
+			return
+		}
+
 		papel, existe := c.Get("usuario_papel")
 		if !existe {
 			ResponderErro(c, http.StatusUnauthorized, "Usuário não autenticado")
@@ -270,6 +278,7 @@ func authMeHandler() gin.HandlerFunc {
 
 		c.JSON(http.StatusOK, gin.H{
 			"id":    id,
+			"nome":  nome,
 			"papel": papel,
 		})
 	}

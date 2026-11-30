@@ -19,3 +19,45 @@ type UsuarioResponse struct {
 	Papel    string    `json:"papel"`
 	CriadoEm time.Time `json:"criado_em"`
 }
+
+type Cliente struct {
+	ID            int     `json:"id"`
+	Nome          string  `json:"nome"`
+	Empresa       string  `json:"empresa"`
+	Email         string  `json:"email"`
+	Telefone      *string `json:"telefone"`
+	Status        string  `json:"status"`
+	Responsavel   string  `json:"responsavel"`
+	UltimoContato *string `json:"ultimo_contato"`
+}
+
+type CriarClienteRequest struct {
+	Nome          string  `json:"nome"`
+	Empresa       string  `json:"empresa"`
+	Email         string  `json:"email"`
+	Telefone      *string `json:"telefone"`
+	Status        string  `json:"status"`
+	Responsavel   string  `json:"responsavel"`
+	UltimoContato *string `json:"ultimo_contato"`
+}
+
+type AtualizarClienteRequest struct {
+	Nome          string  `json:"nome"`
+	Empresa       string  `json:"empresa"`
+	Email         string  `json:"email"`
+	Telefone      *string `json:"telefone"`
+	Status        string  `json:"status"`
+	Responsavel   string  `json:"responsavel"`
+	UltimoContato *string `json:"ultimo_contato"`
+}
+
+type ClienteResponse struct {
+	ID            int     `json:"id"`
+	Nome          string  `json:"nome"`
+	Empresa       string  `json:"empresa"`
+	Email         string  `json:"email"`
+	Telefone      *string `json:"telefone"`
+	Status        string  `json:"status"`
+	Responsavel   string  `json:"responsavel"`
+	UltimoContato *string `json:"ultimo_contato"`
+}

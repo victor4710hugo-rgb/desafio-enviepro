@@ -15,38 +15,38 @@ import (
 
 func main() {
 	if err := godotenv.Load("../.env"); err != nil {
-		log.Fatal("Erro ao carregar ../.env:", err)
+		log.Fatal("Falha ao carregar a configuração")
 	}
 	if _, err := obterJWTSecret(); err != nil {
-		log.Fatal(err)
+		log.Fatal("Falha na validação da configuração de autenticação")
 	}
 
 	// Abre o banco SQLite. Se não existir, será criado.
 	db, err := sql.Open("sqlite", "./crm.db")
 	if err != nil {
-		log.Fatal("Erro ao abrir banco:", err)
+		log.Fatal("Falha ao abrir o banco de dados")
 	}
 	defer db.Close()
 
 	db.SetMaxOpenConns(1)
 
 	if err := db.Ping(); err != nil {
-		log.Fatal("Erro ao conectar ao banco:", err)
+		log.Fatal("Falha ao conectar ao banco de dados")
 	}
 
 	log.Println("Banco SQLite conectado!")
 
 	// Cria as tabelas do CRM.
 	if err := criarTabelas(db); err != nil {
-		log.Fatal("Erro ao criar tabelas:", err)
+		log.Fatal("Falha ao preparar as tabelas do banco de dados")
 	}
 
 	if err := criarAdminInicial(db); err != nil {
-		log.Fatal("Erro ao criar administrador inicial:", err)
+		log.Fatal("Falha ao preparar o usuário administrador inicial")
 	}
 
 	if err := popularBanco(db); err != nil {
-		log.Fatal("Erro ao popular banco:", err)
+		log.Fatal("Falha ao preparar os dados iniciais")
 	}
 
 	router := configurarRotas(db)
@@ -54,19 +54,21 @@ func main() {
 	log.Println("Servidor iniciado em http://localhost:8080")
 
 	if err := router.Run(":8080"); err != nil {
-		log.Fatal("Erro ao iniciar servidor:", err)
+		log.Fatal("Falha ao iniciar o servidor")
 	}
 }
 
 func configurarRotas(db *sql.DB) *gin.Engine {
 	// Configura o servidor Gin.
-	router := gin.Default()
+	gin.SetMode(gin.ReleaseMode)
+	router := gin.New()
+	router.Use(diagnosticoRequisicaoSegura(), recuperarPanicSeguro())
 	router.NoRoute(func(c *gin.Context) {
 		ResponderErro(c, http.StatusNotFound, "Rota não encontrada")
 	})
 
 	if err := router.SetTrustedProxies(nil); err != nil {
-		log.Fatal("Erro ao configurar proxies:", err)
+		log.Fatal("Falha ao configurar os proxies confiáveis")
 	}
 
 	config := cors.DefaultConfig()
@@ -93,70 +95,11 @@ func configurarRotas(db *sql.DB) *gin.Engine {
 		})
 	})
 
-	// Lista todos os clientes cadastrados.
-	router.GET("/clientes", func(c *gin.Context) {
-		linhas, err := db.Query(`
-			SELECT
-				id,
-				nome,
-				empresa,
-				email,
-				telefone,
-				status,
-				responsavel,
-				ultimo_contato
-			FROM clientes
-			ORDER BY nome
-		`)
-
-		if err != nil {
-			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar clientes")
-			return
-		}
-		defer linhas.Close()
-
-		clientes := []gin.H{}
-
-		for linhas.Next() {
-			var id int
-			var nome, empresa, email string
-			var telefone, status, responsavel, ultimoContato sql.NullString
-
-			err := linhas.Scan(
-				&id,
-				&nome,
-				&empresa,
-				&email,
-				&telefone,
-				&status,
-				&responsavel,
-				&ultimoContato,
-			)
-
-			if err != nil {
-				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados dos clientes")
-				return
-			}
-
-			clientes = append(clientes, gin.H{
-				"id":             id,
-				"nome":           nome,
-				"empresa":        empresa,
-				"email":          email,
-				"telefone":       telefone.String,
-				"status":         status.String,
-				"responsavel":    responsavel.String,
-				"ultimo_contato": ultimoContato.String,
-			})
-		}
-
-		if err := linhas.Err(); err != nil {
-			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura dos clientes")
-			return
-		}
-
-		c.JSON(http.StatusOK, clientes)
-	})
+	router.GET("/clientes", listarClientesHandler(db))
+	router.GET("/clientes/:id", obterClienteHandler(db))
+	router.POST("/clientes", criarClienteHandler(db))
+	router.PUT("/clientes/:id", atualizarClienteHandler(db))
+	router.DELETE("/clientes/:id", excluirClienteHandler(db))
 
 	// Apresenta o resumo das oportunidades por etapa do funil.
 	router.GET("/funil", func(c *gin.Context) {

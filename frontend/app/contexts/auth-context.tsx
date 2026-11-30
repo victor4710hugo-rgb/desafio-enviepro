@@ -14,7 +14,8 @@ const TOKEN_STORAGE_KEY = "enviepro_token";
 
 export type AuthUser = {
   id: number;
-  papel: string;
+  nome: string;
+  papel: "admin" | "vendedor";
 };
 
 type AuthContextValue = {
@@ -35,9 +36,11 @@ function isAuthUser(value: unknown): value is AuthUser {
     typeof value.id === "number" &&
     Number.isInteger(value.id) &&
     value.id > 0 &&
+    "nome" in value &&
+    typeof value.nome === "string" &&
+    value.nome.trim().length > 0 &&
     "papel" in value &&
-    typeof value.papel === "string" &&
-    value.papel.length > 0
+    (value.papel === "admin" || value.papel === "vendedor")
   );
 }
 
@@ -62,7 +65,7 @@ async function erroDaResposta(resposta: Response): Promise<Error> {
       "erro" in corpo &&
       typeof corpo.erro === "string"
     ) {
-      return new Error(corpo.erro);
+      return new Error(`${corpo.erro} (HTTP ${resposta.status})`);
     }
   } catch {
     return new Error(mensagemPadrao);
@@ -118,11 +121,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setToken(tokenSalvo);
           setUser(usuario);
         }
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-          setToken(null);
-          setUser(null);
+          if (error instanceof Error && error.message.includes("(HTTP 401)")) {
+            logout();
+          } else {
+            setToken(tokenSalvo);
+            setUser(null);
+          }
         }
       } finally {
         if (!cancelled) {

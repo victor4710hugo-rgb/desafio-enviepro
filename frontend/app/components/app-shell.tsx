@@ -1,6 +1,7 @@
 
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -83,10 +84,33 @@ function Icon({ name }: { name: string }) {
         </svg>
       );
 
-    case "close":
+    case "logout":
       return (
         <svg {...common}>
-          <path d="m18 6-12 12M6 6l12 12" />
+          <path d="M10 17l5-5-5-5M15 12H3" />
+          <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+        </svg>
+      );
+
+    case "spark":
+      return (
+        <svg {...common}>
+          <path d="M12 3c0 4.97-4.03 9-9 9 4.97 0 9 4.03 9 9 0-4.97 4.03-9 9-9-4.97 0-9-4.03-9-9z" />
+        </svg>
+      );
+
+    case "sun":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      );
+
+    case "moon":
+      return (
+        <svg {...common}>
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
         </svg>
       );
 
@@ -118,11 +142,49 @@ export default function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
+  const navigationItems =
+    user?.papel === "admin"
+      ? [...navigation, { label: "Usuários", href: "/usuarios", icon: "users" }]
+      : navigation;
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
+  const [tema, setTema] = useState<"light" | "dark">("light");
+
+  // Lê o tema salvo (ou a preferência do sistema) depois da montagem.
+  useEffect(() => {
+    const temporizador = window.setTimeout(() => {
+      let salvo: string | null = null;
+      try {
+        salvo = window.localStorage.getItem("tema");
+      } catch {
+        salvo = null;
+      }
+      const inicial =
+        salvo === "dark" || salvo === "light"
+          ? salvo
+          : window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+      document.documentElement.dataset.theme = inicial;
+      setTema(inicial);
+    }, 0);
+
+    return () => window.clearTimeout(temporizador);
+  }, []);
+
+  function alternarTema() {
+    const proximo = tema === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = proximo;
+    try {
+      window.localStorage.setItem("tema", proximo);
+    } catch {
+      // Sem armazenamento disponível: o tema vale apenas nesta sessão.
+    }
+    setTema(proximo);
+  }
 
   useEffect(() => {
     if (loading || pathname === "/login") {
@@ -161,7 +223,7 @@ export default function AppShell({
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed left-1/2 top-4 z-[100] flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-center justify-between gap-4 rounded-xl border border-red-400/20 bg-red-950/95 p-4 text-sm text-red-200 shadow-xl"
+      className="fixed left-1/2 top-4 z-[100] flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-center justify-between gap-4 rounded-xl border border-rose/25 bg-modal p-4 text-sm text-rose shadow-xl"
     >
       <p>
         Você não tem permissão para executar esta ação ou acessar este recurso.
@@ -170,7 +232,7 @@ export default function AppShell({
         type="button"
         aria-label="Fechar aviso de acesso negado"
         onClick={() => setForbidden(false)}
-        className="shrink-0 rounded-lg px-2 py-1 text-red-100/70 transition hover:bg-white/10 hover:text-white"
+        className="shrink-0 rounded-lg px-2 py-1 text-fg-muted transition hover:bg-row-hover hover:text-fg"
       >
         Fechar
       </button>
@@ -188,7 +250,7 @@ export default function AppShell({
 
   if (loading || !user || pathname === "/") {
     return (
-      <main className="app-background flex min-h-screen items-center justify-center text-white">
+      <main className="app-background flex min-h-screen items-center justify-center text-fg">
         <p role="status">
           {loading ? "Verificando sessão..." : "Redirecionando..."}
         </p>
@@ -197,19 +259,19 @@ export default function AppShell({
   }
 
   return (
-    <div className="app-background min-h-screen text-white">
+    <div className="app-background min-h-screen text-fg">
       {forbiddenNotice}
       {mobileOpen && (
         <button
           type="button"
           aria-label="Fechar menu"
           onClick={closeMenu}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-scrim backdrop-blur-sm lg:hidden"
         />
       )}
 
       <aside
-        className={`glass-sidebar fixed inset-y-3 left-3 z-50 flex w-[264px] flex-col rounded-[26px] p-5 transition-all duration-300 ease-in-out ${
+        className={`glass-sidebar fixed inset-y-3 left-3 z-50 flex w-[264px] flex-col rounded-2xl p-5 transition-all duration-300 ease-in-out ${
           mobileOpen ? "translate-x-0" : "-translate-x-[115%]"
         } lg:translate-x-0 ${
           sidebarCollapsed ? "lg:w-[84px]" : "lg:w-[264px]"
@@ -226,19 +288,35 @@ export default function AppShell({
           <Link
             href="/"
             onClick={closeMenu}
-            title="EnviePro"
+            title="LeehCRM"
             className="flex min-w-0 items-center gap-3"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-400 to-purple-700 shadow-lg shadow-violet-900/40">
-              <span className="text-lg font-bold text-white">E</span>
+            {/* Marca compacta: aparece só com a sidebar recolhida */}
+            <div
+              className={`h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-field text-accent ${
+                sidebarCollapsed ? "hidden lg:flex" : "hidden"
+              }`}
+            >
+              <Icon name="spark" />
             </div>
 
-            <div className={sidebarCollapsed ? "lg:hidden" : ""}>
-              <p className="text-[15px] font-semibold tracking-wide text-white">
-                EnviePro
-              </p>
-              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.22em] text-violet-200/55">
-                CRM Workspace
+            <div className={`min-w-0 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+              <Image
+                src="/login-logo.png"
+                alt="Leeh Rodrigues Ateliê"
+                width={800}
+                height={163}
+                className="logo-light h-auto w-[168px]"
+              />
+              <Image
+                src="/login-logo-claro.png"
+                alt="Leeh Rodrigues Ateliê"
+                width={800}
+                height={163}
+                className="logo-dark h-auto w-[168px]"
+              />
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-fg-muted">
+                LeehCRM
               </p>
             </div>
           </Link>
@@ -251,7 +329,7 @@ export default function AppShell({
             }
             aria-expanded={!sidebarCollapsed}
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="hidden rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white lg:flex"
+            className="hidden rounded-lg p-2 text-fg-muted transition hover:bg-surface-strong hover:text-fg lg:flex"
           >
             <Icon name={sidebarCollapsed ? "expand" : "collapse"} />
           </button>
@@ -261,7 +339,7 @@ export default function AppShell({
             type="button"
             aria-label="Fechar menu"
             onClick={closeMenu}
-            className="rounded-lg p-2 text-white/60 transition hover:bg-white/10 lg:hidden"
+            className="rounded-lg p-2 text-fg-muted transition hover:bg-surface-strong lg:hidden"
           >
             <Icon name="close" />
           </button>
@@ -269,7 +347,7 @@ export default function AppShell({
 
         {/* Menu principal */}
         <div
-          className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-violet-200/40 ${
+          className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-fg-subtle ${
             sidebarCollapsed ? "lg:hidden" : ""
           }`}
         >
@@ -277,7 +355,7 @@ export default function AppShell({
         </div>
 
         <nav className="flex flex-col gap-1.5">
-          {navigation.map((item) => {
+          {navigationItems.map((item) => {
             const active = isActive(item.href);
 
             return (
@@ -291,12 +369,12 @@ export default function AppShell({
                   sidebarCollapsed ? "lg:justify-center lg:px-0" : ""
                 } ${
                   active
-                    ? "nav-active text-white"
-                    : "text-violet-100/60 hover:bg-white/[0.06] hover:text-white"
+                    ? "nav-active text-fg"
+                    : "text-fg-muted hover:bg-row-hover hover:text-fg"
                 }`}
               >
                 {active && (
-                  <span className="absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-full bg-violet-300 shadow-[0_0_12px_2px_rgba(167,139,250,0.65)]" />
+                  <span className="absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-full bg-gradient-to-b from-[#F0679F] to-[#F8D38A]" />
                 )}
 
                 <Icon name={item.icon} />
@@ -311,7 +389,7 @@ export default function AppShell({
 
         {/* Preferências */}
         <div
-          className={`mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-violet-200/40 ${
+          className={`mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-fg-subtle ${
             sidebarCollapsed ? "lg:hidden" : ""
           }`}
         >
@@ -329,8 +407,8 @@ export default function AppShell({
             sidebarCollapsed ? "lg:justify-center lg:px-0" : ""
           } ${
             pathname.startsWith("/configuracoes")
-              ? "nav-active text-white"
-              : "text-violet-100/60 hover:bg-white/[0.06] hover:text-white"
+              ? "nav-active text-fg"
+              : "text-fg-muted hover:bg-row-hover hover:text-fg"
           }`}
         >
           <Icon name="settings" />
@@ -343,30 +421,36 @@ export default function AppShell({
         {/* Rodapé da sidebar */}
         <div className="mt-auto">
           <div
-            className={`mb-4 rounded-2xl border border-violet-300/10 bg-violet-300/[0.06] p-3.5 ${
+            className={`mb-4 rounded-2xl border border-line bg-field p-3.5 ${
               sidebarCollapsed ? "lg:hidden" : ""
             }`}
           >
             <div className="mb-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
+              <span className="h-2 w-2 rounded-full bg-brand-sage-deep" />
 
-              <span className="text-[10px] font-medium text-violet-100/60">
+              <span className="text-[10px] font-medium text-fg-muted">
                 Sistema operacional
               </span>
             </div>
 
-            <p className="text-xs font-medium text-white/90">
+            <p className="text-xs font-medium text-fg">
               Seu workspace está ativo
             </p>
           </div>
 
           <div
-            className={`flex items-center gap-3 border-t border-white/[0.08] px-1 pt-4 ${
+            className={`flex items-center gap-3 border-t border-line px-1 pt-4 ${
               sidebarCollapsed ? "lg:justify-center" : ""
             }`}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-200/20 bg-gradient-to-br from-violet-300/30 to-purple-700/50 text-sm font-semibold text-white">
-              EP
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-strong text-sm font-semibold text-fg">
+              {(user?.nome || "?")
+                .split(" ")
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((parte) => parte[0])
+                .join("")
+                .toUpperCase()}
             </div>
 
             <div
@@ -374,23 +458,36 @@ export default function AppShell({
                 sidebarCollapsed ? "lg:hidden" : ""
               }`}
             >
-              <p className="truncate text-xs font-semibold text-white">
-                Administrador
+              <p className="truncate text-xs font-semibold text-fg">
+                {user?.nome}
               </p>
 
-              <p className="mt-0.5 text-[10px] text-violet-100/45">
-                Workspace EnviePro
+              <p className="mt-0.5 text-[10px] text-fg-subtle">
+                {user?.papel === "admin" ? "Administrador" : "Vendedor"}
               </p>
             </div>
 
             <span
-              className={`text-violet-200/50 ${
+              className={`text-fg-muted ${
                 sidebarCollapsed ? "lg:hidden" : ""
               }`}
             >
               •••
             </span>
           </div>
+
+          <button
+            type="button"
+            aria-label="Sair"
+            title="Sair"
+            onClick={logout}
+            className={`mt-3 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium text-fg-muted transition hover:bg-row-hover hover:text-fg ${
+              sidebarCollapsed ? "lg:justify-center lg:px-0" : ""
+            }`}
+          >
+            <Icon name="logout" />
+            <span className={sidebarCollapsed ? "lg:hidden" : ""}>Sair</span>
+          </button>
         </div>
       </aside>
 
@@ -408,7 +505,7 @@ export default function AppShell({
               aria-label="Abrir menu"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
-              className="rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-violet-100 lg:hidden"
+              className="rounded-xl border border-line bg-field p-2.5 text-accent lg:hidden"
             >
               <Icon name="menu" />
             </button>
@@ -421,24 +518,38 @@ export default function AppShell({
               }
               aria-expanded={!sidebarCollapsed}
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="hidden rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-violet-100 transition hover:bg-white/10 lg:flex"
+              className="hidden rounded-xl border border-line bg-field p-2.5 text-accent transition hover:bg-surface-strong lg:flex"
             >
               <Icon name={sidebarCollapsed ? "expand" : "collapse"} />
             </button>
 
             <div>
-              <p className="text-xs text-violet-200/45">EnviePro CRM</p>
-              <p className="text-sm font-medium text-white/90">
+              <p className="text-xs text-fg-subtle">LeehCRM</p>
+              <p className="text-sm font-medium text-fg">
                 Painel de gestão
               </p>
             </div>
           </div>
 
-          <div className="hidden items-center gap-3 sm:flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            <span className="text-xs text-violet-100/55">
-              Ambiente conectado
-            </span>
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-3 sm:flex">
+              <span className="h-2 w-2 rounded-full bg-brand-sage-deep" />
+              <span className="text-xs text-fg-muted">
+                Ambiente conectado
+              </span>
+            </div>
+
+            <button
+              type="button"
+              aria-label={
+                tema === "dark" ? "Usar tema claro" : "Usar tema escuro"
+              }
+              title={tema === "dark" ? "Tema claro" : "Tema escuro"}
+              onClick={alternarTema}
+              className="rounded-xl border border-line bg-field p-2.5 text-accent transition hover:bg-surface-strong"
+            >
+              <Icon name={tema === "dark" ? "sun" : "moon"} />
+            </button>
           </div>
         </header>
 
