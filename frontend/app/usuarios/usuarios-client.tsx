@@ -94,7 +94,11 @@ async function mensagemErroResposta(resposta: Response) {
   return `Não foi possível processar a solicitação (HTTP ${resposta.status}).`;
 }
 
-export default function UsuariosPage() {
+export default function UsuariosPage({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
@@ -311,14 +315,23 @@ export default function UsuariosPage() {
     }
   }
 
+  const Container = embedded ? "section" : "main";
+
   return (
-    <main className="space-y-8">
+    <Container
+      className={embedded ? "space-y-5" : "space-y-8"}
+      aria-labelledby="titulo-usuarios"
+    >
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <p className="mb-2 text-sm text-accent">
-            LeehCRM / Usuários
+            {embedded
+              ? "Configurações / Usuários e permissões"
+              : "LeehCRM / Usuários"}
           </p>
-          <h1 className="text-3xl font-semibold text-fg">Usuários</h1>
+          <h1 id="titulo-usuarios" className="text-3xl font-semibold text-fg">
+            {embedded ? "Usuários e permissões" : "Usuários"}
+          </h1>
           <p className="mt-2 text-sm text-fg-muted">
             Gerencie os acessos e papéis dos usuários do CRM.
           </p>
@@ -658,6 +671,6 @@ export default function UsuariosPage() {
           </div>
         </div>
       )}
-    </main>
+    </Container>
   );
 }

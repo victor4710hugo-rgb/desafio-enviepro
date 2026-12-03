@@ -4,7 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../contexts/auth-context";
 import { API_FORBIDDEN_EVENT } from "../lib/api";
 
@@ -143,15 +143,14 @@ export default function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
-  const navigationItems =
-    user?.papel === "admin"
-      ? [...navigation, { label: "Usuários", href: "/usuarios", icon: "users" }]
-      : navigation;
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [tema, setTema] = useState<"light" | "dark">("light");
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const accountMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   // Lê o tema salvo (ou a preferência do sistema) depois da montagem.
   useEffect(() => {
@@ -193,8 +192,6 @@ export default function AppShell({
 
     if (!user) {
       router.replace("/login");
-    } else if (pathname === "/") {
-      router.replace("/crm");
     }
   }, [loading, pathname, router, user]);
 
@@ -206,6 +203,36 @@ export default function AppShell({
       window.removeEventListener(API_FORBIDDEN_EVENT, handleForbidden);
     };
   }, []);
+
+  useEffect(() => {
+    if (!accountMenuOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        event.target instanceof Node &&
+        !accountMenuRef.current?.contains(event.target)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAccountMenuOpen(false);
+        accountMenuButtonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [accountMenuOpen]);
 
   function closeMenu() {
     setMobileOpen(false);
@@ -248,7 +275,7 @@ export default function AppShell({
     );
   }
 
-  if (loading || !user || pathname === "/") {
+  if (loading || !user) {
     return (
       <main className="app-background flex min-h-screen items-center justify-center text-fg">
         <p role="status">
@@ -288,7 +315,7 @@ export default function AppShell({
           <Link
             href="/"
             onClick={closeMenu}
-            title="LeehCRM"
+            title="HCMsys"
             className="flex min-w-0 items-center gap-3"
           >
             {/* Marca compacta: aparece só com a sidebar recolhida */}
@@ -315,8 +342,8 @@ export default function AppShell({
                 height={163}
                 className="logo-dark h-auto w-[168px]"
               />
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-fg-muted">
-                LeehCRM
+              <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-fg-muted">
+                Gestão de negócio
               </p>
             </div>
           </Link>
@@ -355,7 +382,7 @@ export default function AppShell({
         </div>
 
         <nav className="flex flex-col gap-1.5">
-          {navigationItems.map((item) => {
+          {navigation.map((item) => {
             const active = isActive(item.href);
 
             return (
@@ -387,60 +414,11 @@ export default function AppShell({
           })}
         </nav>
 
-        {/* Preferências */}
-        <div
-          className={`mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-fg-subtle ${
-            sidebarCollapsed ? "lg:hidden" : ""
-          }`}
-        >
-          Preferências
-        </div>
-
-        <Link
-          href="/configuracoes"
-          onClick={closeMenu}
-          title={sidebarCollapsed ? "Configurações" : undefined}
-          aria-current={
-            pathname.startsWith("/configuracoes") ? "page" : undefined
-          }
-          className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-[13px] font-medium transition ${
-            sidebarCollapsed ? "lg:justify-center lg:px-0" : ""
-          } ${
-            pathname.startsWith("/configuracoes")
-              ? "nav-active text-fg"
-              : "text-fg-muted hover:bg-row-hover hover:text-fg"
-          }`}
-        >
-          <Icon name="settings" />
-
-          <span className={sidebarCollapsed ? "lg:hidden" : ""}>
-            Configurações
-          </span>
-        </Link>
-
         {/* Rodapé da sidebar */}
         <div className="mt-auto">
           <div
-            className={`mb-4 rounded-2xl border border-line bg-field p-3.5 ${
-              sidebarCollapsed ? "lg:hidden" : ""
-            }`}
-          >
-            <div className="mb-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-brand-sage-deep" />
-
-              <span className="text-[10px] font-medium text-fg-muted">
-                Sistema operacional
-              </span>
-            </div>
-
-            <p className="text-xs font-medium text-fg">
-              Seu workspace está ativo
-            </p>
-          </div>
-
-          <div
             className={`flex items-center gap-3 border-t border-line px-1 pt-4 ${
-              sidebarCollapsed ? "lg:justify-center" : ""
+              sidebarCollapsed ? "lg:flex-col lg:gap-2" : ""
             }`}
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-strong text-sm font-semibold text-fg">
@@ -467,27 +445,63 @@ export default function AppShell({
               </p>
             </div>
 
-            <span
-              className={`text-fg-muted ${
-                sidebarCollapsed ? "lg:hidden" : ""
-              }`}
-            >
-              •••
-            </span>
-          </div>
+            <div className="relative" ref={accountMenuRef}>
+              <button
+                ref={accountMenuButtonRef}
+                type="button"
+                aria-label="Opções da conta"
+                aria-expanded={accountMenuOpen}
+                aria-controls="account-actions"
+                title="Opções da conta"
+                onClick={() => setAccountMenuOpen(!accountMenuOpen)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-semibold leading-none text-fg-muted transition hover:bg-row-hover hover:text-fg"
+              >
+                •••
+              </button>
 
-          <button
-            type="button"
-            aria-label="Sair"
-            title="Sair"
-            onClick={logout}
-            className={`mt-3 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium text-fg-muted transition hover:bg-row-hover hover:text-fg ${
-              sidebarCollapsed ? "lg:justify-center lg:px-0" : ""
-            }`}
-          >
-            <Icon name="logout" />
-            <span className={sidebarCollapsed ? "lg:hidden" : ""}>Sair</span>
-          </button>
+              {accountMenuOpen && (
+                <div
+                  id="account-actions"
+                  className={`absolute bottom-full right-0 z-10 mb-2 w-48 rounded-xl border border-line bg-modal p-1.5 shadow-xl ${
+                    sidebarCollapsed
+                      ? "lg:bottom-0 lg:left-full lg:right-auto lg:ml-2 lg:mt-0 lg:mb-0"
+                      : ""
+                  }`}
+                >
+                  <Link
+                    href="/configuracoes"
+                    onClick={() => {
+                      closeMenu();
+                      setAccountMenuOpen(false);
+                    }}
+                    aria-current={
+                      pathname.startsWith("/configuracoes") ? "page" : undefined
+                    }
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition ${
+                      pathname.startsWith("/configuracoes")
+                        ? "nav-active text-fg"
+                        : "text-fg-muted hover:bg-row-hover hover:text-fg"
+                    }`}
+                  >
+                    <Icon name="settings" />
+                    <span>Configurações</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      logout();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-fg-muted transition hover:bg-row-hover hover:text-fg"
+                  >
+                    <Icon name="logout" />
+                    <span>Sair</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </aside>
 
@@ -524,7 +538,7 @@ export default function AppShell({
             </button>
 
             <div>
-              <p className="text-xs text-fg-subtle">LeehCRM</p>
+              <p className="text-xs text-fg-subtle">HCMsys</p>
               <p className="text-sm font-medium text-fg">
                 Painel de gestão
               </p>

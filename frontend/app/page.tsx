@@ -1,4 +1,6 @@
 
+import HomeGreeting from "./home-greeting";
+
 export const instant = false;
 
 export default function HomePage() {
@@ -10,11 +12,12 @@ export default function HomePage() {
 
         <div className="relative z-10 max-w-2xl">
           <span className="mb-5 inline-flex items-center rounded-full border border-mauve/25 bg-mauve-bg px-3 py-1 text-xs font-medium tracking-wide text-mauve">
-            LEEHCRM
+            ST.PGN - Softwere do Torugo para gestão de negócios.
+            Powered by HCMsys.
           </span>
 
           <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
-            Bem-vindo ao LeehCRM
+            <HomeGreeting />
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-7 text-fg-muted sm:text-lg">

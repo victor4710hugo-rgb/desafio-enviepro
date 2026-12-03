@@ -38,7 +38,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/crm");
+      router.replace("/");
     }
   }, [loading, router, user]);
 
@@ -74,7 +74,7 @@ export default function LoginPage() {
     setSubmetendo(true);
     try {
       await login(emailNormalizado, senha);
-      router.replace("/crm");
+      router.replace("/");
     } catch (error) {
       const credenciaisInvalidas =
         error instanceof Error &&
@@ -132,15 +132,7 @@ export default function LoginPage() {
             preload
             className="leehLoginBrandImage logo-light"
           />
-          <Image
-            src="/login-logo-claro.png"
-            alt="Leeh Rodrigues Ateliê"
-            width={800}
-            height={163}
-            preload
-            className="leehLoginBrandImage logo-dark"
-          />
-          <span className="leehLoginProductName">LeehCRM</span>
+                  <span className="leehLoginProductName">Gestão de Negócio</span>
         </div>
 
         <section className="leehLoginCard" aria-labelledby="login-title">
@@ -148,7 +140,7 @@ export default function LoginPage() {
             Entrar na sua conta
           </h1>
           <p className="leehLoginSubtitle">
-            Acesse seu CRM e acompanhe clientes e negociações.
+            Acesse seu CRM e acompanhe seus clientes, serviços e agendamentos.
           </p>
 
           <form onSubmit={enviarFormulario} noValidate aria-busy={submetendo}>

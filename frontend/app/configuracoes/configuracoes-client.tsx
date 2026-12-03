@@ -2,7 +2,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../contexts/auth-context";
 import { API_URL, apiFetch } from "../lib/api";
+import UsuariosClient from "../usuarios/usuarios-client";
 
 type Aba =
   | "empresa"
@@ -248,6 +250,7 @@ function Cartao({
 }
 
 export default function ConfiguracoesPage() {
+  const { user } = useAuth();
   const [aba, setAba] = useState<Aba>("empresa");
   const [mensagem, setMensagem] = useState("");
   const [carregandoAPI, setCarregandoAPI] = useState(false);
@@ -375,7 +378,7 @@ export default function ConfiguracoesPage() {
         </h1>
 
         <p className="mt-2 text-sm text-fg-muted">
-          Gerencie as informações da empresa e as preferências do LeehCRM.
+          Gerencie as informações da empresa e as preferências do CRM.
         </p>
       </section>
 
@@ -393,34 +396,38 @@ export default function ConfiguracoesPage() {
           </p>
 
           <nav className="space-y-1">
-            {abas.map((item) => {
-              const selecionada = aba === item.id;
+            {abas
+              .filter(
+                (item) => item.id !== "usuarios" || user?.papel === "admin",
+              )
+              .map((item) => {
+                const selecionada = aba === item.id;
 
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setAba(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
-                    selecionada
-                      ? "border border-line bg-field text-accent"
-                      : "border border-transparent text-fg-muted hover:bg-row-hover hover:text-fg"
-                  }`}
-                >
-                  <Icone
-                    tipo={item.icone}
-                    className="h-5 w-5 shrink-0"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">
-                      {item.titulo}
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setAba(item.id)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
+                      selecionada
+                        ? "border border-line bg-field text-accent"
+                        : "border border-transparent text-fg-muted hover:bg-row-hover hover:text-fg"
+                    }`}
+                  >
+                    <Icone
+                      tipo={item.icone}
+                      className="h-5 w-5 shrink-0"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">
+                        {item.titulo}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-fg-subtle">
+                        {item.descricao}
+                      </span>
                     </span>
-                    <span className="mt-0.5 block text-xs text-fg-subtle">
-                      {item.descricao}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
           </nav>
         </aside>
 
@@ -498,13 +505,13 @@ export default function ConfiguracoesPage() {
                     <Icone tipo="empresa" className="h-6 w-6" />
                   </div>
                   <div>
-                    <p className="font-semibold text-fg">LeehCRM</p>
+                    <p className="font-semibold text-fg">ST.PGN</p>
                     <p className="mt-1 text-xs text-fg-subtle">
                       Sistema de gestão comercial
                     </p>
                   </div>
                   <span className="ml-auto rounded-full border border-sage/25 bg-sage-bg px-3 py-1 text-xs text-sage">
-                    Versão 2.0
+                    Versão 0.3.1
                   </span>
                 </div>
               </Cartao>
@@ -595,84 +602,8 @@ export default function ConfiguracoesPage() {
             </>
           )}
 
-          {aba === "usuarios" && (
-            <>
-              <Cartao
-                titulo="Usuários e permissões"
-                descricao="Área reservada para administração dos acessos ao CRM."
-              >
-                <div className="flex flex-col items-center rounded-xl border border-dashed border-line bg-surface px-5 py-10 text-center">
-                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-field text-accent">
-                    <Icone tipo="usuarios" className="h-7 w-7" />
-                  </div>
-
-                  <h3 className="text-base font-semibold text-fg">
-                    Gestão de usuários
-                  </h3>
-
-                  <p className="mt-2 max-w-md text-sm leading-6 text-fg-subtle">
-                    A estrutura da área está preparada. O cadastro de usuários,
-                    autenticação e controle de permissões serão habilitados
-                    quando o módulo de acesso estiver integrado ao backend.
-                  </p>
-
-                  <span className="mt-5 rounded-full border border-champagne/25 bg-champagne-bg px-3 py-1.5 text-xs text-champagne">
-                    Aguardando integração
-                  </span>
-                </div>
-              </Cartao>
-
-              <Cartao
-                titulo="Perfis de acesso previstos"
-                descricao="Estrutura planejada para o controle de permissões."
-              >
-                <div className="space-y-3">
-                  {[
-                    {
-                      nome: "Administrador",
-                      descricao:
-                        "Acesso completo às configurações e módulos do CRM.",
-                      nivel: "Acesso total",
-                    },
-                    {
-                      nome: "Vendedor",
-                      descricao:
-                        "Acesso às áreas de clientes, funil e vendas.",
-                      nivel: "Acesso operacional",
-                    },
-                    {
-                      nome: "Consulta",
-                      descricao:
-                        "Visualização de informações e indicadores.",
-                      nivel: "Somente leitura",
-                    },
-                  ].map((perfil) => (
-                    <div
-                      key={perfil.nome}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-field p-2 text-fg-muted">
-                          <Icone tipo="escudo" className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-fg">
-                            {perfil.nome}
-                          </p>
-                          <p className="mt-1 text-xs text-fg-subtle">
-                            {perfil.descricao}
-                          </p>
-                        </div>
-                      </div>
-
-                      <span className="w-fit rounded-full border border-line px-3 py-1 text-xs text-fg-subtle">
-                        {perfil.nivel}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Cartao>
-            </>
+          {aba === "usuarios" && user?.papel === "admin" && (
+            <UsuariosClient embedded />
           )}
 
           {aba === "integracoes" && (
@@ -690,7 +621,7 @@ export default function ConfiguracoesPage() {
 
                       <div>
                         <p className="font-medium text-fg">
-                          API LeehCRM
+                          API HCMsys
                         </p>
                         <p className="mt-1 text-xs text-fg-subtle">
                           {API_URL}
