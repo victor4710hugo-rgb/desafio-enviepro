@@ -45,6 +45,12 @@ func main() {
 		log.Fatal("Falha ao preparar o usuário administrador inicial")
 	}
 
+	// Cria o administrador inicial, caso ainda não exista.
+	if err := criarAdminInicial(db); err != nil {
+		log.Fatal("Erro ao criar administrador inicial:", err)
+	}
+
+	// Popula os dados iniciais do CRM.
 	if err := popularBanco(db); err != nil {
 		log.Fatal("Falha ao preparar os dados iniciais")
 	}
@@ -386,6 +392,8 @@ func criarTabelas(db *sql.DB) error {
 			nome TEXT NOT NULL,
 			email TEXT NOT NULL UNIQUE,
 			senha_hash TEXT NOT NULL,
+			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor')),
+			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor', 'consulta')),
 			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			token_version INTEGER NOT NULL DEFAULT 0
@@ -437,85 +445,4 @@ func criarTabelas(db *sql.DB) error {
 	}
 
 	return nil
-}
-
-func migrarPapelConsultaUsuarios(db *sql.DB) error {
-	tx, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	var schema string
-	if err := tx.QueryRow(
-		"SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'usuarios'",
-	).Scan(&schema); err != nil {
-		return err
-	}
-	if strings.Contains(schema, "'consulta'") {
-		return nil
-	}
-
-	var sequencia int64
-	err = tx.QueryRow(
-		"SELECT seq FROM sqlite_sequence WHERE name = 'usuarios'",
-	).Scan(&sequencia)
-	if err != nil && err != sql.ErrNoRows {
-		return err
-	}
-
-	if _, err := tx.Exec(`
-		CREATE TABLE usuarios_consulta_migracao (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			nome TEXT NOT NULL,
-			email TEXT NOT NULL UNIQUE,
-			senha_hash TEXT NOT NULL,
-			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor', 'consulta')),
-			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			token_version INTEGER NOT NULL DEFAULT 0
-		)
-	`); err != nil {
-		return err
-	}
-
-	if _, err := tx.Exec(`
-		INSERT INTO usuarios_consulta_migracao
-			(id, nome, email, senha_hash, papel, criado_em, token_version)
-		SELECT id, nome, email, senha_hash, papel, criado_em, token_version
-		FROM usuarios
-	`); err != nil {
-		return err
-	}
-
-	if _, err := tx.Exec("DROP TABLE usuarios"); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(
-		"ALTER TABLE usuarios_consulta_migracao RENAME TO usuarios",
-	); err != nil {
-		return err
-	}
-
-	resultado, err := tx.Exec(`
-		UPDATE sqlite_sequence
-		SET seq = CASE WHEN seq < ? THEN ? ELSE seq END
-		WHERE name = 'usuarios'
-	`, sequencia, sequencia)
-	if err != nil {
-		return err
-	}
-	afetados, err := resultado.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if afetados == 0 {
-		if _, err := tx.Exec(
-			"INSERT INTO sqlite_sequence (name, seq) VALUES ('usuarios', ?)",
-			sequencia,
-		); err != nil {
-			return err
-		}
-	}
-
-	return tx.Commit()
 }

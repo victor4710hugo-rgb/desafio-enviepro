@@ -171,6 +171,10 @@ func popularBanco(db *sql.DB) error {
 }
 
 // criarAdminInicial cria o primeiro administrador do sistema.
+// A senha é recebida por variável de ambiente e armazenada somente em hash.
+func criarAdminInicial(db *sql.DB) error {
+	var totalAdmins int
+
 func criarAdminInicial(db *sql.DB) error {
 	var totalAdmins int
 	err := db.QueryRow(
@@ -180,6 +184,7 @@ func criarAdminInicial(db *sql.DB) error {
 	if err != nil {
 		return fmt.Errorf("erro ao verificar administrador inicial: %w", err)
 	}
+
 	if totalAdmins > 0 {
 		fmt.Println("Administrador inicial já existe. Criação ignorada.")
 		return nil
@@ -187,6 +192,11 @@ func criarAdminInicial(db *sql.DB) error {
 
 	email := normalizarEmail(os.Getenv("ADMIN_EMAIL"))
 	senha := os.Getenv("ADMIN_PASSWORD")
+
+	if err := validarEmail(email); err != nil {
+		return fmt.Errorf("ADMIN_EMAIL inválido: %w", err)
+	}
+
 	if err := validarEmail(email); err != nil {
 		return fmt.Errorf("ADMIN_EMAIL inválido: %w", err)
 	}
@@ -198,6 +208,17 @@ func criarAdminInicial(db *sql.DB) error {
 	if err != nil {
 		return err
 	}
+
+	if duplicado {
+		return fmt.Errorf(
+			"não foi possível criar o administrador: o e-mail informado já pertence a outro usuário",
+		)
+	}
+
+	hash, err := bcrypt.GenerateFromPassword(
+		[]byte(senha),
+		bcrypt.DefaultCost,
+	)
 	if duplicado {
 		return fmt.Errorf("não foi possível criar o administrador: o e-mail informado já pertence a outro usuário")
 	}
