@@ -175,6 +175,8 @@ func popularBanco(db *sql.DB) error {
 func criarAdminInicial(db *sql.DB) error {
 	var totalAdmins int
 
+func criarAdminInicial(db *sql.DB) error {
+	var totalAdmins int
 	err := db.QueryRow(
 		"SELECT COUNT(*) FROM usuarios WHERE papel = ?",
 		PapelAdmin,
@@ -195,6 +197,9 @@ func criarAdminInicial(db *sql.DB) error {
 		return fmt.Errorf("ADMIN_EMAIL inválido: %w", err)
 	}
 
+	if err := validarEmail(email); err != nil {
+		return fmt.Errorf("ADMIN_EMAIL inválido: %w", err)
+	}
 	if err := validarSenha(senha); err != nil {
 		return fmt.Errorf("ADMIN_PASSWORD inválida: %w", err)
 	}
@@ -214,6 +219,11 @@ func criarAdminInicial(db *sql.DB) error {
 		[]byte(senha),
 		bcrypt.DefaultCost,
 	)
+	if duplicado {
+		return fmt.Errorf("não foi possível criar o administrador: o e-mail informado já pertence a outro usuário")
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(senha), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("erro ao gerar hash da senha do administrador: %w", err)
 	}

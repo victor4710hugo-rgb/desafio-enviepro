@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -22,26 +23,35 @@ func main() {
 	// Verifica se a chave JWT foi configurada.
 	if os.Getenv("JWT_SECRET") == "" {
 		log.Fatal("JWT_SECRET não configurado")
+	if err := godotenv.Load("../.env"); err != nil {
+		log.Fatal("Falha ao carregar a configuração")
+	}
+	if _, err := obterJWTSecret(); err != nil {
+		log.Fatal("Falha na validação da configuração de autenticação")
 	}
 
 	// Abre o banco SQLite. Se não existir, será criado.
 	db, err := sql.Open("sqlite", "./crm.db")
 	if err != nil {
-		log.Fatal("Erro ao abrir banco:", err)
+		log.Fatal("Falha ao abrir o banco de dados")
 	}
 	defer db.Close()
 
 	db.SetMaxOpenConns(1)
 
 	if err := db.Ping(); err != nil {
-		log.Fatal("Erro ao conectar ao banco:", err)
+		log.Fatal("Falha ao conectar ao banco de dados")
 	}
 
 	log.Println("Banco SQLite conectado!")
 
 	// Cria as tabelas do CRM.
 	if err := criarTabelas(db); err != nil {
-		log.Fatal("Erro ao criar tabelas:", err)
+		log.Fatal("Falha ao preparar as tabelas do banco de dados")
+	}
+
+	if err := criarAdminInicial(db); err != nil {
+		log.Fatal("Falha ao preparar o usuário administrador inicial")
 	}
 
 	// Cria o administrador inicial, caso ainda não exista.
@@ -51,14 +61,29 @@ func main() {
 
 	// Popula os dados iniciais do CRM.
 	if err := popularBanco(db); err != nil {
-		log.Fatal("Erro ao popular banco:", err)
+		log.Fatal("Falha ao preparar os dados iniciais")
 	}
 
+	router := configurarRotas(db)
+
+	log.Println("Servidor iniciado em http://localhost:8080")
+
+	if err := router.Run(":8080"); err != nil {
+		log.Fatal("Falha ao iniciar o servidor")
+	}
+}
+
+func configurarRotas(db *sql.DB) *gin.Engine {
 	// Configura o servidor Gin.
-	router := gin.Default()
+	gin.SetMode(gin.ReleaseMode)
+	router := gin.New()
+	router.Use(diagnosticoRequisicaoSegura(), recuperarPanicSeguro())
+	router.NoRoute(func(c *gin.Context) {
+		ResponderErro(c, http.StatusNotFound, "Rota não encontrada")
+	})
 
 	if err := router.SetTrustedProxies(nil); err != nil {
-		log.Fatal("Erro ao configurar proxies:", err)
+		log.Fatal("Falha ao configurar os proxies confiáveis")
 	}
 
 	config := cors.DefaultConfig()
@@ -81,6 +106,10 @@ func main() {
 	router.GET("/auth/me", authMeHandler())
 
 	// Registra as rotas de gerenciamento de usuários.
+	router.POST("/auth/login", loginHandler(db))
+	router.Use(Auth(db))
+
+	router.GET("/auth/me", authMeHandler())
 	registrarRotasUsuarios(router, db)
 
 	// Rota inicial para verificar se a API está funcionando.
@@ -91,76 +120,11 @@ func main() {
 		})
 	})
 
-	// Lista todos os clientes cadastrados.
-	router.GET("/clientes", func(c *gin.Context) {
-		linhas, err := db.Query(`
-			SELECT
-				id,
-				nome,
-				empresa,
-				email,
-				telefone,
-				status,
-				responsavel,
-				ultimo_contato
-			FROM clientes
-			ORDER BY nome
-		`)
-
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar clientes",
-			})
-			return
-		}
-		defer linhas.Close()
-
-		clientes := []gin.H{}
-
-		for linhas.Next() {
-			var id int
-			var nome, empresa, email string
-			var telefone, status, responsavel, ultimoContato sql.NullString
-
-			err := linhas.Scan(
-				&id,
-				&nome,
-				&empresa,
-				&email,
-				&telefone,
-				&status,
-				&responsavel,
-				&ultimoContato,
-			)
-
-			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados dos clientes",
-				})
-				return
-			}
-
-			clientes = append(clientes, gin.H{
-				"id":             id,
-				"nome":           nome,
-				"empresa":        empresa,
-				"email":          email,
-				"telefone":       telefone.String,
-				"status":         status.String,
-				"responsavel":    responsavel.String,
-				"ultimo_contato": ultimoContato.String,
-			})
-		}
-
-		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura dos clientes",
-			})
-			return
-		}
-
-		c.JSON(http.StatusOK, clientes)
-	})
+	router.GET("/clientes", listarClientesHandler(db))
+	router.GET("/clientes/:id", obterClienteHandler(db))
+	router.POST("/clientes", criarClienteHandler(db))
+	router.PUT("/clientes/:id", atualizarClienteHandler(db))
+	router.DELETE("/clientes/:id", excluirClienteHandler(db))
 
 	// Apresenta o resumo das oportunidades por etapa do funil.
 	router.GET("/funil", func(c *gin.Context) {
@@ -182,9 +146,7 @@ func main() {
 		`)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar o funil de oportunidades",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar o funil de oportunidades")
 			return
 		}
 		defer linhas.Close()
@@ -197,9 +159,7 @@ func main() {
 			var valorTotal float64
 
 			if err := linhas.Scan(&etapa, &quantidade, &valorTotal); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados do funil",
-				})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados do funil")
 				return
 			}
 
@@ -211,9 +171,7 @@ func main() {
 		}
 
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura do funil",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura do funil")
 			return
 		}
 
@@ -247,9 +205,7 @@ func main() {
 		`)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar as oportunidades",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar as oportunidades")
 			return
 		}
 		defer linhas.Close()
@@ -277,9 +233,7 @@ func main() {
 			)
 
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados das oportunidades",
-				})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados das oportunidades")
 				return
 			}
 
@@ -298,9 +252,7 @@ func main() {
 		}
 
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura das oportunidades",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura das oportunidades")
 			return
 		}
 
@@ -343,9 +295,7 @@ func main() {
 		)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar o resumo das vendas",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar o resumo das vendas")
 			return
 		}
 
@@ -373,9 +323,7 @@ func main() {
 		`)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro ao consultar as vendas",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro ao consultar as vendas")
 			return
 		}
 
@@ -401,9 +349,7 @@ func main() {
 			)
 
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"erro": "Erro ao ler os dados das vendas",
-				})
+				ResponderErro(c, http.StatusInternalServerError, "Erro ao ler os dados das vendas")
 				return
 			}
 
@@ -418,20 +364,14 @@ func main() {
 		}
 
 		if err := linhas.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"erro": "Erro durante a leitura das vendas",
-			})
+			ResponderErro(c, http.StatusInternalServerError, "Erro durante a leitura das vendas")
 			return
 		}
 
 		c.JSON(http.StatusOK, vendas)
 	})
 
-	log.Println("Servidor iniciado em http://localhost:8080")
-
-	if err := router.Run(":8080"); err != nil {
-		log.Fatal("Erro ao iniciar servidor:", err)
-	}
+	return router
 }
 
 func criarTabelas(db *sql.DB) error {
@@ -473,6 +413,9 @@ func criarTabelas(db *sql.DB) error {
 			senha_hash TEXT NOT NULL,
 			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor')),
 			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+			papel TEXT NOT NULL CHECK (papel IN ('admin', 'vendedor', 'consulta')),
+			criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			token_version INTEGER NOT NULL DEFAULT 0
 		);`,
 	}
 
@@ -480,6 +423,44 @@ func criarTabelas(db *sql.DB) error {
 		if _, err := db.Exec(schema); err != nil {
 			return err
 		}
+	}
+
+	colunas, err := db.Query("PRAGMA table_info(usuarios)")
+	if err != nil {
+		return err
+	}
+
+	tokenVersionExiste := false
+	for colunas.Next() {
+		var cid, notNull, primaryKey int
+		var nome, tipo string
+		var valorPadrao sql.NullString
+		if err := colunas.Scan(&cid, &nome, &tipo, &notNull, &valorPadrao, &primaryKey); err != nil {
+			colunas.Close()
+			return err
+		}
+		if nome == "token_version" {
+			tokenVersionExiste = true
+		}
+	}
+	if err := colunas.Err(); err != nil {
+		colunas.Close()
+		return err
+	}
+	if err := colunas.Close(); err != nil {
+		return err
+	}
+
+	if !tokenVersionExiste {
+		if _, err := db.Exec(
+			"ALTER TABLE usuarios ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
+		); err != nil {
+			return err
+		}
+	}
+
+	if err := migrarPapelConsultaUsuarios(db); err != nil {
+		return err
 	}
 
 	return nil
