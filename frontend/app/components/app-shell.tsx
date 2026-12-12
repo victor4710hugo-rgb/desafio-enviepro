@@ -401,7 +401,7 @@ export default function AppShell({
                 }`}
               >
                 {active && (
-                  <span className="absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-full bg-gradient-to-b from-[#F0679F] to-[#F8D38A]" />
+                  <span className="nav-active-bar absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-full" />
                 )}
 
                 <Icon name={item.icon} />
