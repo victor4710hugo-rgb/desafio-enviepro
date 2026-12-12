@@ -1,0 +1,136 @@
+Run Collection
+Collection: Desafio EnviePro (21)
+Collection Runs 4/50 used
+Export
+Run
+Run Type
+
+Sequential
+Iterations
+1
+Delay(ms)
+0
+Data
+select json or csv file
+Processing Finished: 1 / 1
+All requests passed
+
+Stop on Fail
+
+1 Iterations Passed / 0 Iterations Failed
+Total Duration: 560ms
+Current Iteration: 1 / 1
+Skip All
+Status
+Time
+Tests
+01 — Autenticação e identificação
+POST
+Login do administrador
+200
+86 ms
+0/0
+GET
+Identificação do administrador
+401
+8 ms
+0/0
+GET
+Listagem de usuários
+200
+5 ms
+0/0
+GET
+Consulta individual
+401
+4 ms
+0/0
+02 — Proteções do administrador
+DEL
+Tentativa de autoexclusão
+404
+8 ms
+0/0
+DEL
+Tentativa de autoexclusão Copy
+401
+6 ms
+0/0
+03 — Cadastro do vendedor
+POST
+Criar vendedor
+401
+6 ms
+0/0
+GET
+Consultar vendedor
+200
+3 ms
+0/0
+POST
+Login do vendedor
+400
+8 ms
+0/0
+GET
+Confirmar identidade do vendedor
+200
+8 ms
+0/0
+04 — Testes de restrição do vendedor
+GET
+Listar usuários
+401
+6 ms
+0/0
+GET
+Consultar usuário
+401
+3 ms
+0/0
+POST
+Criar usuário
+401
+5 ms
+0/0
+GET
+Alterar usuário
+401
+5 ms
+0/0
+PUT
+Excluir usuário
+401
+4 ms
+0/0
+05 — Acesso às funcionalidades CRM
+GET
+/health
+200
+5 ms
+0/0
+GET
+/clientes
+401
+4 ms
+0/0
+GET
+/funil
+200
+6 ms
+0/0
+GET
+/oportunidades
+200
+5 ms
+0/0
+GET
+/vendas/resumo
+200
+4 ms
+0/0
+GET
+/vendas
+200
+5 ms
+0/0

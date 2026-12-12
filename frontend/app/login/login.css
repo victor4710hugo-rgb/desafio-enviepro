@@ -6,8 +6,13 @@
   Escuro     H350 S50 B(70x0,382 = 27)   -> #452228
   Saturação 50% (e não 100%) para manter o visual suave do ateliê.
   Contraste branco sobre Principal: 4,64:1 (mínimo AA para texto normal).
+
+  Temas: claro em .leehLoginPage, escuro em [data-theme="dark"] e em
+  prefers-color-scheme (quando data-theme não é "light") — mesmo padrão
+  do tokens.css da aplicação.
 */
 .leehLoginPage {
+  /* --- tokens de cor (tema claro) --- */
   --principal: #b25968;
   --principal-hover: #a65361;
   --destaque: #79b1f2;
@@ -20,8 +25,47 @@
   --line: #a6888d;
   --field: #ffffff;
   --accent: var(--principal);
+  --accent-ink: #ffffff;
   --danger: #b3261e;
   --ok: #2f6b4b;
+  --focus: var(--escuro);
+
+  --bg-base: #fcf2f4;
+  --glow-1: #f5abb8;
+  --glow-2: #e0afb7;
+  --glow-3: #bbd8fa;
+  --glow-4: #cfa7ae;
+
+  --shape-1: linear-gradient(145deg, #f5abb8, #b25968);
+  --shape-2: linear-gradient(145deg, #edcad0, #cfa7ae);
+  --shape-3: linear-gradient(145deg, #bbd8fa, #79b1f2);
+  --shape-4: linear-gradient(145deg, #d98f9d, #b25968);
+  --shape-5-border: #f5abb8;
+  --shape-6: linear-gradient(145deg, #f5abb8, #cfa7ae);
+  --blob-1: linear-gradient(145deg, #f5abb8, #c9707f);
+  --blob-2: linear-gradient(145deg, #bbd8fa, #79b1f2);
+
+  --card-border: rgba(255, 255, 255, 0.85);
+  --card-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.54),
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0.4)
+  );
+  --card-shadow:
+    0 24px 60px rgba(69, 34, 40, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  --brand-shadow:
+    0 0 10px rgba(255, 255, 255, 0.9),
+    0 0 3px rgba(255, 255, 255, 0.7);
+  --focus-ring: rgba(178, 89, 104, 0.22);
+  --disabled-bg: #f6edef;
+  --btn-bg: #ffffff;
+  --btn-bg-hover: #fbeff1;
+  --support-bg: rgba(255, 255, 255, 0.72);
+  --support-border: rgba(255, 255, 255, 0.85);
+  --fallback-bg: #fffafb;
 
   position: relative;
   display: flex;
@@ -34,14 +78,129 @@
     max(24px, env(safe-area-inset-bottom, 0px));
   color: var(--ink);
   background:
-    radial-gradient(60vmax 50vmax at 6% 8%, #f5abb8 0%, transparent 62%),
-    radial-gradient(56vmax 46vmax at 96% 96%, #e0afb7 0%, transparent 62%),
-    radial-gradient(42vmax 36vmax at 94% 6%, #bbd8fa 0%, transparent 62%),
-    radial-gradient(42vmax 36vmax at 4% 96%, #cfa7ae 0%, transparent 62%),
-    #fcf2f4;
+    radial-gradient(60vmax 50vmax at 6% 8%, var(--glow-1) 0%, transparent 62%),
+    radial-gradient(56vmax 46vmax at 96% 96%, var(--glow-2) 0%, transparent 62%),
+    radial-gradient(42vmax 36vmax at 94% 6%, var(--glow-3) 0%, transparent 62%),
+    radial-gradient(42vmax 36vmax at 4% 96%, var(--glow-4) 0%, transparent 62%),
+    var(--bg-base);
   background-attachment: fixed;
   font-family: var(--font-login), system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* --- tokens de cor (tema escuro) --- */
+[data-theme="dark"] .leehLoginPage {
+  --principal: #b25968;
+  --principal-hover: #a65361;
+  --destaque: #79b1f2;
+  --claro: #cfa7ae;
+  --escuro: #452228;
+
+  --ink: #f6ecee;
+  --muted: #d8bcc2;
+  --placeholder: #ab8d93;
+  --line: #6b4a51;
+  --field: #2a1c20;
+  --accent: var(--principal);
+  --accent-ink: #ffffff;
+  --danger: #f2958b;
+  --ok: #86cba5;
+  --focus: #f2c4cc;
+
+  --bg-base: #221418;
+  --glow-1: rgba(245, 171, 184, 0.2);
+  --glow-2: rgba(224, 175, 183, 0.16);
+  --glow-3: rgba(187, 216, 250, 0.14);
+  --glow-4: rgba(207, 167, 174, 0.16);
+
+  --shape-1: linear-gradient(145deg, rgba(245, 171, 184, 0.45), rgba(178, 89, 104, 0.65));
+  --shape-2: linear-gradient(145deg, rgba(237, 202, 208, 0.28), rgba(207, 167, 174, 0.4));
+  --shape-3: linear-gradient(145deg, rgba(187, 216, 250, 0.28), rgba(121, 177, 242, 0.45));
+  --shape-4: linear-gradient(145deg, rgba(217, 143, 157, 0.4), rgba(178, 89, 104, 0.6));
+  --shape-5-border: rgba(245, 171, 184, 0.45);
+  --shape-6: linear-gradient(145deg, rgba(245, 171, 184, 0.4), rgba(207, 167, 174, 0.5));
+  --blob-1: linear-gradient(145deg, rgba(245, 171, 184, 0.4), rgba(201, 112, 127, 0.55));
+  --blob-2: linear-gradient(145deg, rgba(187, 216, 250, 0.3), rgba(121, 177, 242, 0.45));
+
+  --card-border: rgba(255, 255, 255, 0.14);
+  --card-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0.07)
+  );
+  --card-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --brand-shadow:
+    0 0 10px rgba(0, 0, 0, 0.65),
+    0 0 3px rgba(0, 0, 0, 0.5);
+  --focus-ring: rgba(201, 112, 127, 0.45);
+  --disabled-bg: #2e2125;
+  --btn-bg: #2a1c20;
+  --btn-bg-hover: #352429;
+  --support-bg: rgba(255, 255, 255, 0.08);
+  --support-border: rgba(255, 255, 255, 0.14);
+  --fallback-bg: #26191d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .leehLoginPage {
+    --principal: #b25968;
+    --principal-hover: #a65361;
+    --destaque: #79b1f2;
+    --claro: #cfa7ae;
+    --escuro: #452228;
+
+    --ink: #f6ecee;
+    --muted: #d8bcc2;
+    --placeholder: #ab8d93;
+    --line: #6b4a51;
+    --field: #2a1c20;
+    --accent: var(--principal);
+    --accent-ink: #ffffff;
+    --danger: #f2958b;
+    --ok: #86cba5;
+    --focus: #f2c4cc;
+
+    --bg-base: #221418;
+    --glow-1: rgba(245, 171, 184, 0.2);
+    --glow-2: rgba(224, 175, 183, 0.16);
+    --glow-3: rgba(187, 216, 250, 0.14);
+    --glow-4: rgba(207, 167, 174, 0.16);
+
+    --shape-1: linear-gradient(145deg, rgba(245, 171, 184, 0.45), rgba(178, 89, 104, 0.65));
+    --shape-2: linear-gradient(145deg, rgba(237, 202, 208, 0.28), rgba(207, 167, 174, 0.4));
+    --shape-3: linear-gradient(145deg, rgba(187, 216, 250, 0.28), rgba(121, 177, 242, 0.45));
+    --shape-4: linear-gradient(145deg, rgba(217, 143, 157, 0.4), rgba(178, 89, 104, 0.6));
+    --shape-5-border: rgba(245, 171, 184, 0.45);
+    --shape-6: linear-gradient(145deg, rgba(245, 171, 184, 0.4), rgba(207, 167, 174, 0.5));
+    --blob-1: linear-gradient(145deg, rgba(245, 171, 184, 0.4), rgba(201, 112, 127, 0.55));
+    --blob-2: linear-gradient(145deg, rgba(187, 216, 250, 0.3), rgba(121, 177, 242, 0.45));
+
+    --card-border: rgba(255, 255, 255, 0.14);
+    --card-bg: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.08),
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(255, 255, 255, 0.07)
+    );
+    --card-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --brand-shadow:
+      0 0 10px rgba(0, 0, 0, 0.65),
+      0 0 3px rgba(0, 0, 0, 0.5);
+    --focus-ring: rgba(201, 112, 127, 0.45);
+    --disabled-bg: #2e2125;
+    --btn-bg: #2a1c20;
+    --btn-bg-hover: #352429;
+    --support-bg: rgba(255, 255, 255, 0.08);
+    --support-border: rgba(255, 255, 255, 0.14);
+    --fallback-bg: #26191d;
+  }
 }
 
 .leehLoginPage *,
@@ -68,7 +227,7 @@
   left: -95px;
   width: 230px;
   height: 230px;
-  background: linear-gradient(145deg, #f5abb8, #b25968);
+  background: var(--shape-1);
 }
 
 .leehLoginShapeTwo {
@@ -76,7 +235,7 @@
   right: -120px;
   width: 270px;
   height: 270px;
-  background: linear-gradient(145deg, #edcad0, #cfa7ae);
+  background: var(--shape-2);
 }
 
 .leehLoginShapeThree {
@@ -84,7 +243,7 @@
   left: 70px;
   width: 170px;
   height: 170px;
-  background: linear-gradient(145deg, #bbd8fa, #79b1f2);
+  background: var(--shape-3);
 }
 
 .leehLoginShapeFour {
@@ -92,7 +251,7 @@
   left: -80px;
   width: 210px;
   height: 210px;
-  background: linear-gradient(145deg, #d98f9d, #b25968);
+  background: var(--shape-4);
 }
 
 .leehLoginShapeFive {
@@ -100,7 +259,7 @@
   bottom: 60px;
   width: 150px;
   height: 150px;
-  border: 16px solid #f5abb8;
+  border: 16px solid var(--shape-5-border);
 }
 
 .leehLoginShapeSix {
@@ -108,7 +267,7 @@
   right: -34px;
   width: 96px;
   height: 96px;
-  background: linear-gradient(145deg, #f5abb8, #cfa7ae);
+  background: var(--shape-6);
 }
 
 .leehLoginContent {
@@ -137,9 +296,7 @@
 .leehLoginProductName {
   margin-top: 5px;
   color: var(--ink);
-  text-shadow:
-    0 0 10px rgba(255, 255, 255, 0.9),
-    0 0 3px rgba(255, 255, 255, 0.7);
+  text-shadow: var(--brand-shadow);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -161,7 +318,7 @@
   right: -70px;
   width: 190px;
   height: 190px;
-  background: linear-gradient(145deg, #f5abb8, #c9707f);
+  background: var(--blob-1);
 }
 
 .leehLoginContent::after {
@@ -169,23 +326,15 @@
   left: -60px;
   width: 150px;
   height: 150px;
-  background: linear-gradient(145deg, #bbd8fa, #79b1f2);
+  background: var(--blob-2);
 }
 
 .leehLoginCard {
   padding: 32px 28px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--card-border);
   border-radius: 16px;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.54),
-    rgba(255, 255, 255, 0.32) 50%,
-    rgba(255, 255, 255, 0.4)
-  );
-  box-shadow:
-    0 24px 60px rgba(69, 34, 40, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
   backdrop-filter: blur(30px) saturate(170%);
 }
@@ -239,11 +388,11 @@
 
 .leehLoginInput:focus {
   border-color: var(--principal);
-  box-shadow: 0 0 0 3px rgba(178, 89, 104, 0.22);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .leehLoginInput:disabled {
-  background: #f6edef;
+  background: var(--disabled-bg);
 }
 
 .leehLoginInput[aria-invalid="true"] {
@@ -257,7 +406,7 @@
 .leehLoginInput:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
-  box-shadow: 0 0 0 1000px #ffffff inset;
+  box-shadow: 0 0 0 1000px var(--field) inset;
   transition: background-color 9999s ease-out;
 }
 
@@ -305,7 +454,7 @@
   gap: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--btn-bg);
   color: var(--ink);
   cursor: pointer;
   font: inherit;
@@ -316,14 +465,14 @@
 }
 
 .leehLoginButton:hover {
-  background: #fbeff1;
+  background: var(--btn-bg-hover);
 }
 
 .leehLoginPrimaryButton {
   margin-top: 6px;
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .leehLoginPrimaryButton:hover {
@@ -351,9 +500,9 @@
   max-width: 100%;
   margin: 18px auto 0;
   padding: 8px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--support-border);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--support-bg);
   color: var(--ink);
   font-size: 13px;
   line-height: 1.4;
@@ -373,7 +522,7 @@
 }
 
 .leehLoginPage :is(input, button):focus-visible {
-  outline: 2px solid var(--escuro);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -385,11 +534,11 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .leehLoginCard {
-    background: #fffafb;
+    background: var(--fallback-bg);
   }
 
   .leehLoginSupport {
-    background: #fffafb;
+    background: var(--fallback-bg);
   }
 }
 
