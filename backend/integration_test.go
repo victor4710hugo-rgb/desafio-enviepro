@@ -852,6 +852,34 @@ func TestIntegracaoCRUDUsuarios(t *testing.T) {
 		}
 
 		usuarioID = int(usuario["id"].(float64))
+
+		linhas, err := f.db.Query(
+			"SELECT nome, senha_hash FROM usuarios ORDER BY nome",
+		)
+		if err != nil {
+			t.Fatalf("Erro ao consultar hashes de senha persistidos: %v", err)
+		}
+		defer linhas.Close()
+
+		totalUsuarios := 0
+		for linhas.Next() {
+			var nome, senhaHash string
+			if err := linhas.Scan(&nome, &senhaHash); err != nil {
+				t.Fatalf("Erro ao ler hash de senha persistido: %v", err)
+			}
+			totalUsuarios++
+			if !strings.HasPrefix(senhaHash, "$2a$") || senhaHash == "Senha123!" {
+				t.Errorf("Usuário %q não tem uma senha protegida com bcrypt $2a$", nome)
+				continue
+			}
+			t.Logf("Usuário %q: bcrypt $2a$ validado", nome)
+		}
+		if err := linhas.Err(); err != nil {
+			t.Fatalf("Erro durante a leitura dos hashes de senha: %v", err)
+		}
+		if totalUsuarios == 0 {
+			t.Fatal("Nenhum usuário foi encontrado para validar")
+		}
 	})
 
 	t.Run("e-mail duplicado retorna 409", func(t *testing.T) {

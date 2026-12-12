@@ -94,7 +94,7 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 				return
 			}
 
-			ResponderErro(c, http.StatusUnauthorized, "e-mail ou senha inválidos")
+			ResponderErro(c, http.StatusUnauthorized, "E-mail ou senha inválidos")
 			return
 		}
 
@@ -102,7 +102,7 @@ func loginHandler(db *sql.DB) gin.HandlerFunc {
 			[]byte(usuario.SenhaHash),
 			[]byte(entrada.Senha),
 		); err != nil {
-			ResponderErro(c, http.StatusUnauthorized, "e-mail ou senha inválidos")
+			ResponderErro(c, http.StatusUnauthorized, "E-mail ou senha inválidos")
 			return
 		}
 

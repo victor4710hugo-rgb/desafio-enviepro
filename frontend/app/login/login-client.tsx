@@ -11,16 +11,16 @@ const minimumPasswordLength = 8;
 function mensagemFalha(error: unknown) {
   if (
     error instanceof Error &&
-    error.message.toLocaleLowerCase().includes("e-mail ou senha inválidos")
+    error.message.toLocaleLowerCase().includes("E-mail ou senha inválidos")
   ) {
-    return "E-mail ou senha incorretos.";
+    return "E-mail ou senha inválidos";
   }
 
   if (error instanceof TypeError) {
     return "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
   }
 
-  return "Não foi possível entrar no momento. Tente novamente.";
+  return "E-mail ou senha inválidos.";
 }
 
 export default function LoginPage() {
@@ -57,7 +57,7 @@ export default function LoginPage() {
     const emailNormalizado = email.trim();
     if (!emailPattern.test(emailNormalizado)) {
       setEmailInvalido(true);
-      setErro("Digite um e-mail válido, como nome@empresa.com.br.");
+      setErro("E-mail inválido.");
       emailInput.current?.focus();
       return;
     }
@@ -65,7 +65,7 @@ export default function LoginPage() {
     if (senha.length < minimumPasswordLength) {
       setSenhaInvalida(true);
       setErro(
-        `A senha precisa ter pelo menos ${minimumPasswordLength} caracteres.`,
+        `E-mail ou senha inválidos`,
       );
       senhaInput.current?.focus();
       return;
@@ -78,7 +78,7 @@ export default function LoginPage() {
     } catch (error) {
       const credenciaisInvalidas =
         error instanceof Error &&
-        error.message.toLocaleLowerCase().includes("e-mail ou senha inválidos");
+        error.message.toLocaleLowerCase().includes("E-mail ou senha inválidos");
 
       setErro(mensagemFalha(error));
       if (credenciaisInvalidas) {

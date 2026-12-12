@@ -1,11 +1,27 @@
+/*
+  Paleta Rosé - método da proporção áurea (HSB)
+  Principal  H350 S50 B70               -> #B25968
+  Destaque   H350-137,5 = 212,5  S50 B95 -> #79B1F2
+  Claro      H350 S50x0,382 = 19,1  B81  -> #CFA7AE
+  Escuro     H350 S50 B(70x0,382 = 27)   -> #452228
+  Saturação 50% (e não 100%) para manter o visual suave do ateliê.
+  Contraste branco sobre Principal: 4,64:1 (mínimo AA para texto normal).
+*/
 .leehLoginPage {
-  --ink: #2e2a26;
-  --muted: #4f4a44;
-  --line: #e6e1da;
-  --field: rgba(255, 255, 255, 0.62);
-  --accent: #6b665f;
-  --danger: #b4493f;
-  --ok: #3f7a5a;
+  --principal: #b25968;
+  --principal-hover: #a65361;
+  --destaque: #79b1f2;
+  --claro: #cfa7ae;
+  --escuro: #452228;
+
+  --ink: var(--escuro);
+  --muted: #5e3f45;
+  --placeholder: #856d71;
+  --line: #a6888d;
+  --field: #ffffff;
+  --accent: var(--principal);
+  --danger: #b3261e;
+  --ok: #2f6b4b;
 
   position: relative;
   display: flex;
@@ -18,14 +34,20 @@
     max(24px, env(safe-area-inset-bottom, 0px));
   color: var(--ink);
   background:
-    radial-gradient(60vmax 50vmax at 6% 8%, #f2a89b 0%, transparent 62%),
-    radial-gradient(56vmax 46vmax at 96% 96%, #86b89e 0%, transparent 62%),
-    radial-gradient(42vmax 36vmax at 94% 6%, #f6cf84 0%, transparent 62%),
-    radial-gradient(42vmax 36vmax at 4% 96%, #c497b0 0%, transparent 62%),
-    #f7efe9;
+    radial-gradient(60vmax 50vmax at 6% 8%, #f5abb8 0%, transparent 62%),
+    radial-gradient(56vmax 46vmax at 96% 96%, #e0afb7 0%, transparent 62%),
+    radial-gradient(42vmax 36vmax at 94% 6%, #bbd8fa 0%, transparent 62%),
+    radial-gradient(42vmax 36vmax at 4% 96%, #cfa7ae 0%, transparent 62%),
+    #fcf2f4;
   background-attachment: fixed;
   font-family: var(--font-login), system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+.leehLoginPage *,
+.leehLoginPage *::before,
+.leehLoginPage *::after {
+  box-sizing: border-box;
 }
 
 .leehLoginBackground {
@@ -46,7 +68,7 @@
   left: -95px;
   width: 230px;
   height: 230px;
-  background: linear-gradient(145deg, #f4aea2, #de8678);
+  background: linear-gradient(145deg, #f5abb8, #b25968);
 }
 
 .leehLoginShapeTwo {
@@ -54,7 +76,7 @@
   right: -120px;
   width: 270px;
   height: 270px;
-  background: linear-gradient(145deg, #93c3aa, #5a987e);
+  background: linear-gradient(145deg, #edcad0, #cfa7ae);
 }
 
 .leehLoginShapeThree {
@@ -62,7 +84,7 @@
   left: 70px;
   width: 170px;
   height: 170px;
-  background: linear-gradient(145deg, #f8d38a, #eba45c);
+  background: linear-gradient(145deg, #bbd8fa, #79b1f2);
 }
 
 .leehLoginShapeFour {
@@ -70,7 +92,7 @@
   left: -80px;
   width: 210px;
   height: 210px;
-  background: linear-gradient(145deg, #ce9fb8, #a56f90);
+  background: linear-gradient(145deg, #d98f9d, #b25968);
 }
 
 .leehLoginShapeFive {
@@ -78,7 +100,7 @@
   bottom: 60px;
   width: 150px;
   height: 150px;
-  border: 16px solid #e9a196;
+  border: 16px solid #f5abb8;
 }
 
 .leehLoginShapeSix {
@@ -86,7 +108,7 @@
   right: -34px;
   width: 96px;
   height: 96px;
-  background: linear-gradient(145deg, #f8d38a, #f4aea2);
+  background: linear-gradient(145deg, #f5abb8, #cfa7ae);
 }
 
 .leehLoginContent {
@@ -114,29 +136,58 @@
 
 .leehLoginProductName {
   margin-top: 5px;
-  color: var(--muted);
+  color: var(--ink);
+  text-shadow:
+    0 0 10px rgba(255, 255, 255, 0.9),
+    0 0 3px rgba(255, 255, 255, 0.7);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
+/* Blobs de cor atrás do cartão: dão ao vidro algo para desfocar, também no desktop */
+.leehLoginContent::before,
+.leehLoginContent::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.leehLoginContent::before {
+  top: 130px;
+  right: -70px;
+  width: 190px;
+  height: 190px;
+  background: linear-gradient(145deg, #f5abb8, #c9707f);
+}
+
+.leehLoginContent::after {
+  bottom: 70px;
+  left: -60px;
+  width: 150px;
+  height: 150px;
+  background: linear-gradient(145deg, #bbd8fa, #79b1f2);
+}
+
 .leehLoginCard {
   padding: 32px 28px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 16px;
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.46),
-    rgba(255, 255, 255, 0.26) 50%,
-    rgba(255, 255, 255, 0.32)
+    rgba(255, 255, 255, 0.54),
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0.4)
   );
   box-shadow:
-    0 24px 60px rgba(110, 80, 70, 0.18),
+    0 24px 60px rgba(69, 34, 40, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
-  backdrop-filter: blur(30px) saturate(190%);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
 }
 
 .leehLoginTitle {
@@ -174,18 +225,40 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--field);
-  box-shadow: inset 0 1px 2px rgba(90, 80, 70, 0.05);
   color: var(--ink);
   font: inherit;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
 .leehLoginInput::placeholder {
-  color: var(--muted);
-  opacity: 0.8;
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+.leehLoginInput:focus {
+  border-color: var(--principal);
+  box-shadow: 0 0 0 3px rgba(178, 89, 104, 0.22);
+}
+
+.leehLoginInput:disabled {
+  background: #f6edef;
 }
 
 .leehLoginInput[aria-invalid="true"] {
   border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+/* Evita o fundo azulado/acinzentado do preenchimento automático do navegador */
+.leehLoginInput:-webkit-autofill,
+.leehLoginInput:-webkit-autofill:hover,
+.leehLoginInput:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-out;
 }
 
 .leehLoginInputWithToggle {
@@ -232,7 +305,7 @@
   gap: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--field);
+  background: #ffffff;
   color: var(--ink);
   cursor: pointer;
   font: inherit;
@@ -243,7 +316,7 @@
 }
 
 .leehLoginButton:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: #fbeff1;
 }
 
 .leehLoginPrimaryButton {
@@ -254,7 +327,9 @@
 }
 
 .leehLoginPrimaryButton:hover {
-  filter: brightness(0.93);
+  border-color: var(--principal-hover);
+  background: var(--principal-hover);
+  filter: none;
 }
 
 .leehLoginButton:disabled {
@@ -272,10 +347,19 @@
 }
 
 .leehLoginSupport {
-  margin: 18px 4px 0;
-  color: var(--muted);
-  font-size: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 18px auto 0;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
   text-align: center;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .leehLoginLoadingState {
@@ -289,7 +373,7 @@
 }
 
 .leehLoginPage :is(input, button):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--escuro);
   outline-offset: 2px;
 }
 
@@ -301,7 +385,11 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .leehLoginCard {
-    background: rgba(255, 255, 255, 0.92);
+    background: #fffafb;
+  }
+
+  .leehLoginSupport {
+    background: #fffafb;
   }
 }
 
