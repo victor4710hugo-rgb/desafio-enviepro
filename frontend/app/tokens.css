@@ -148,6 +148,7 @@ body{margin:0;background:var(--bg-image),var(--bg);background-attachment:fixed;c
 .app-background{background:var(--bg-image),var(--bg);background-attachment:fixed;color:var(--text)}
 .glass-sidebar{background:var(--glass);border:1px solid var(--border-glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(180%);backdrop-filter:blur(var(--blur)) saturate(180%);box-shadow:var(--shadow-lg),var(--highlight)}
 .nav-active{background:var(--surface-strong)}
+.nav-active-bar{background:var(--brand-line)}
 .glass{background:var(--glass);border:1px solid var(--border-glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(180%);backdrop-filter:blur(var(--blur)) saturate(180%);box-shadow:var(--shadow-sm),var(--highlight)}
 .app{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:100vh}
 .sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:var(--s-4);padding:var(--s-4);background:var(--glass);border-right:1px solid var(--border-glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(180%);backdrop-filter:blur(var(--blur)) saturate(180%)}

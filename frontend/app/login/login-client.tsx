@@ -132,6 +132,13 @@ export default function LoginPage() {
             preload
             className="leehLoginBrandImage logo-light"
           />
+          <Image
+            src="/logo-atelie-claro.png"
+            alt="Leeh Rodrigues Ateliê"
+            width={800}
+            height={163}
+            className="leehLoginBrandImage logo-dark"
+          />
                   <span className="leehLoginProductName">Gestão de Negócio</span>
         </div>
 
