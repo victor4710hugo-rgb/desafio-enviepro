@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTopbarSearch } from "../components/topbar-events";
 import { apiFetch } from "../lib/api";
 
 const LIMITE_DIAS_SEM_CONTATO = 15;
@@ -168,7 +169,9 @@ export default function CRMPage() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
+  const buscaRef = useRef<HTMLInputElement>(null);
   const [filtroStatus, setFiltroStatus] = useState("Todos");
+  useTopbarSearch(buscaRef);
 
   const carregarCRM = useCallback(async () => {
     try {
@@ -595,6 +598,7 @@ export default function CRMPage() {
 
         <div className="mb-5 flex flex-col gap-3 md:flex-row">
           <input
+            ref={buscaRef}
             type="search"
             value={busca}
             onChange={(event) => setBusca(event.target.value)}

@@ -4,9 +4,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/auth-context";
 import { API_FORBIDDEN_EVENT } from "../lib/api";
+import type { Acao } from "./permissoes";
+import Topbar from "./Topbar";
+import {
+  dispatchTopbarNew,
+  dispatchTopbarSearch,
+  TOPBAR_PENDING_NEW_KEY,
+} from "./topbar-events";
 
 const navigation = [
   { label: "Início", href: "/", icon: "dashboard" },
@@ -135,6 +142,17 @@ function Icon({ name }: { name: string }) {
   }
 }
 
+function tituloDaRota(pathname: string) {
+  if (pathname.startsWith("/clientes")) return "Clientes";
+  if (pathname.startsWith("/crm")) return "CRM";
+  if (pathname.startsWith("/funil")) return "Funil";
+  if (pathname.startsWith("/vendas")) return "Vendas";
+  if (pathname.startsWith("/usuarios")) return "Gestão de usuários";
+  if (pathname.startsWith("/configuracoes")) return "Configurações";
+  if (pathname === "/") return "Início";
+  return "Painel de gestão";
+}
+
 export default function AppShell({
   children,
 }: {
@@ -142,15 +160,12 @@ export default function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [tema, setTema] = useState<"light" | "dark">("light");
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const accountMenuRef = useRef<HTMLDivElement>(null);
-  const accountMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   // Lê o tema salvo (ou a preferência do sistema) depois da montagem.
   useEffect(() => {
@@ -204,36 +219,6 @@ export default function AppShell({
     };
   }, []);
 
-  useEffect(() => {
-    if (!accountMenuOpen) {
-      return;
-    }
-
-    function handlePointerDown(event: MouseEvent) {
-      if (
-        event.target instanceof Node &&
-        !accountMenuRef.current?.contains(event.target)
-      ) {
-        setAccountMenuOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setAccountMenuOpen(false);
-        accountMenuButtonRef.current?.focus();
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [accountMenuOpen]);
-
   function closeMenu() {
     setMobileOpen(false);
   }
@@ -245,6 +230,32 @@ export default function AppShell({
 
     return pathname === href || pathname.startsWith(`${href}/`);
   }
+
+  function abrirNovo(acao: Acao) {
+    const destino =
+      acao === "usuario:criar"
+        ? "/usuarios"
+        : acao === "cliente:criar"
+          ? "/clientes"
+          : null;
+
+    if (!destino) return;
+
+    if (pathname === destino) {
+      dispatchTopbarNew(acao);
+      return;
+    }
+
+    window.sessionStorage.setItem(TOPBAR_PENDING_NEW_KEY, acao);
+    router.push(destino);
+  }
+
+  const buscaDisponivel = [
+    "/clientes",
+    "/crm",
+    "/usuarios",
+    "/vendas",
+  ].some((href) => isActive(href));
 
   const forbiddenNotice = forbidden ? (
     <div
@@ -414,95 +425,6 @@ export default function AppShell({
           })}
         </nav>
 
-        {/* Rodapé da sidebar */}
-        <div className="mt-auto">
-          <div
-            className={`flex items-center gap-3 border-t border-line px-1 pt-4 ${
-              sidebarCollapsed ? "lg:flex-col lg:gap-2" : ""
-            }`}
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-strong text-sm font-semibold text-fg">
-              {(user?.nome || "?")
-                .split(" ")
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((parte) => parte[0])
-                .join("")
-                .toUpperCase()}
-            </div>
-
-            <div
-              className={`min-w-0 flex-1 ${
-                sidebarCollapsed ? "lg:hidden" : ""
-              }`}
-            >
-              <p className="truncate text-xs font-semibold text-fg">
-                {user?.nome}
-              </p>
-
-              <p className="mt-0.5 text-[10px] text-fg-subtle">
-                {user?.papel === "admin" ? "Administrador" : "Vendedor"}
-              </p>
-            </div>
-
-            <div className="relative" ref={accountMenuRef}>
-              <button
-                ref={accountMenuButtonRef}
-                type="button"
-                aria-label="Opções da conta"
-                aria-expanded={accountMenuOpen}
-                aria-controls="account-actions"
-                title="Opções da conta"
-                onClick={() => setAccountMenuOpen(!accountMenuOpen)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-semibold leading-none text-fg-muted transition hover:bg-row-hover hover:text-fg"
-              >
-                •••
-              </button>
-
-              {accountMenuOpen && (
-                <div
-                  id="account-actions"
-                  className={`absolute bottom-full right-0 z-10 mb-2 w-48 rounded-xl border border-line bg-modal p-1.5 shadow-xl ${
-                    sidebarCollapsed
-                      ? "lg:bottom-0 lg:left-full lg:right-auto lg:ml-2 lg:mt-0 lg:mb-0"
-                      : ""
-                  }`}
-                >
-                  <Link
-                    href="/configuracoes"
-                    onClick={() => {
-                      closeMenu();
-                      setAccountMenuOpen(false);
-                    }}
-                    aria-current={
-                      pathname.startsWith("/configuracoes") ? "page" : undefined
-                    }
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition ${
-                      pathname.startsWith("/configuracoes")
-                        ? "nav-active text-fg"
-                        : "text-fg-muted hover:bg-row-hover hover:text-fg"
-                    }`}
-                  >
-                    <Icon name="settings" />
-                    <span>Configurações</span>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountMenuOpen(false);
-                      logout();
-                    }}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-fg-muted transition hover:bg-row-hover hover:text-fg"
-                  >
-                    <Icon name="logout" />
-                    <span>Sair</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       </aside>
 
       {/* Conteúdo principal */}
@@ -511,61 +433,51 @@ export default function AppShell({
           sidebarCollapsed ? "lg:pl-[112px]" : "lg:pl-[292px]"
         }`}
       >
-        <header className="flex h-[76px] items-center justify-between px-5 sm:px-8 lg:px-10">
-          <div className="flex items-center gap-3">
-            {/* Abrir menu no mobile */}
-            <button
-              type="button"
-              aria-label="Abrir menu"
-              aria-expanded={mobileOpen}
-              onClick={() => setMobileOpen(true)}
-              className="rounded-xl border border-line bg-field p-2.5 text-accent lg:hidden"
-            >
-              <Icon name="menu" />
-            </button>
-
-            {/* Recolher/expandir no desktop */}
-            <button
-              type="button"
-              aria-label={
-                sidebarCollapsed ? "Expandir sidebar" : "Recolher sidebar"
-              }
-              aria-expanded={!sidebarCollapsed}
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="hidden rounded-xl border border-line bg-field p-2.5 text-accent transition hover:bg-surface-strong lg:flex"
-            >
-              <Icon name={sidebarCollapsed ? "expand" : "collapse"} />
-            </button>
-
-            <div>
-              <p className="text-xs text-fg-subtle">HCMsys</p>
-              <p className="text-sm font-medium text-fg">
-                Painel de gestão
-              </p>
+        <Topbar
+          leading={
+            <div className="flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                aria-label="Abrir menu"
+                aria-expanded={mobileOpen}
+                onClick={() => setMobileOpen(true)}
+                className="rounded-xl border border-line bg-field p-2.5 text-accent lg:hidden"
+              >
+                <Icon name="menu" />
+              </button>
+              <button
+                type="button"
+                aria-label={
+                  sidebarCollapsed ? "Expandir sidebar" : "Recolher sidebar"
+                }
+                aria-expanded={!sidebarCollapsed}
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                className="hidden rounded-xl border border-line bg-field p-2.5 text-accent transition hover:bg-surface-strong lg:flex"
+              >
+                <Icon name={sidebarCollapsed ? "expand" : "collapse"} />
+              </button>
             </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-3 sm:flex">
-              <span className="h-2 w-2 rounded-full bg-brand-sage-deep" />
-              <span className="text-xs text-fg-muted">
-                Ambiente conectado
-              </span>
+          }
+          trailing={
+            <div className="flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                aria-label={
+                  tema === "dark" ? "Usar tema claro" : "Usar tema escuro"
+                }
+                title={tema === "dark" ? "Tema claro" : "Tema escuro"}
+                onClick={alternarTema}
+                className="rounded-xl border border-line bg-field p-2.5 text-accent transition hover:bg-surface-strong"
+              >
+                <Icon name={tema === "dark" ? "sun" : "moon"} />
+              </button>
             </div>
-
-            <button
-              type="button"
-              aria-label={
-                tema === "dark" ? "Usar tema claro" : "Usar tema escuro"
-              }
-              title={tema === "dark" ? "Tema claro" : "Tema escuro"}
-              onClick={alternarTema}
-              className="rounded-xl border border-line bg-field p-2.5 text-accent transition hover:bg-surface-strong"
-            >
-              <Icon name={tema === "dark" ? "sun" : "moon"} />
-            </button>
-          </div>
-        </header>
+          }
+          secao="HCMSys"
+          titulo={tituloDaRota(pathname)}
+          onBuscar={buscaDisponivel ? dispatchTopbarSearch : undefined}
+          onNovo={abrirNovo}
+        />
 
         <main className="px-5 pb-10 pt-3 sm:px-8 lg:px-10">
           <div className="mx-auto w-full max-w-[1440px]">{children}</div>
