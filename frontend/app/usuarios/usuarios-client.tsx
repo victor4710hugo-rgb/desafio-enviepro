@@ -4,9 +4,15 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
+import {
+  consumePendingTopbarNew,
+  TOPBAR_NEW_EVENT,
+  useTopbarSearch,
+} from "../components/topbar-events";
 import { apiFetch } from "../lib/api";
 
 type Papel = "admin" | "vendedor";
@@ -101,6 +107,7 @@ export default function UsuariosPage({
 } = {}) {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [busca, setBusca] = useState("");
+  const buscaRef = useRef<HTMLInputElement>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
@@ -111,6 +118,7 @@ export default function UsuariosPage({
     useState<FormularioUsuario>(formularioVazio);
   const [salvando, setSalvando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
+  useTopbarSearch(buscaRef);
 
   const carregarUsuarios = useCallback(async () => {
     try {
@@ -170,12 +178,30 @@ export default function UsuariosPage({
     );
   }, [usuarios, busca]);
 
-  function abrirNovoUsuario() {
+  const abrirNovoUsuario = useCallback(() => {
     setUsuarioEditando(null);
     setFormulario(formularioVazio);
     setErro("");
     setModalAberto(true);
-  }
+  }, []);
+
+  useEffect(() => {
+    const abrirPelaTopbar = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === "usuario:criar") {
+        abrirNovoUsuario();
+      }
+    };
+
+    window.addEventListener(TOPBAR_NEW_EVENT, abrirPelaTopbar);
+    const timer = consumePendingTopbarNew("usuario:criar")
+      ? window.setTimeout(abrirNovoUsuario, 0)
+      : undefined;
+
+    return () => {
+      window.removeEventListener(TOPBAR_NEW_EVENT, abrirPelaTopbar);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [abrirNovoUsuario]);
 
   function abrirEdicao(usuario: Usuario) {
     setUsuarioEditando(usuario.id);
@@ -385,6 +411,7 @@ export default function UsuariosPage({
           </div>
 
           <input
+            ref={buscaRef}
             type="search"
             value={busca}
             onChange={(event) => setBusca(event.target.value)}
