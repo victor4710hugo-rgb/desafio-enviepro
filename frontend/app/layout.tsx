@@ -1,6 +1,8 @@
 
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Instrument_Sans } from "next/font/google";
+import { Suspense } from "react";
 import AppShell from "./components/app-shell";
 import { AuthProvider } from "./contexts/auth-context";
 import "./globals.css";
@@ -17,6 +19,18 @@ export const metadata: Metadata = {
   },
   description: "Gestão comercial e relacionamento com clientes.",
 };
+
+async function CookieAwareAppShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const cookieStore = await cookies();
+  const modoInicial =
+    cookieStore.get("crm_sidebar")?.value === "recolhida" ? "recolhida" : "travada";
+
+  return <AppShell modoInicial={modoInicial}>{children}</AppShell>;
+}
 
 export default function RootLayout({
   children,
@@ -39,7 +53,15 @@ export default function RootLayout({
       </head>
       <body className="min-h-full">
         <AuthProvider>
-          <AppShell>{children}</AppShell>
+          <Suspense
+            fallback={
+              <main className="app-background flex min-h-screen items-center justify-center text-fg">
+                <p role="status">Carregando aplicativo...</p>
+              </main>
+            }
+          >
+            <CookieAwareAppShell>{children}</CookieAwareAppShell>
+          </Suspense>
         </AuthProvider>
       </body>
     </html>

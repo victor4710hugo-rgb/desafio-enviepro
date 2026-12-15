@@ -7,6 +7,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../contexts/auth-context";
 import { API_FORBIDDEN_EVENT } from "../lib/api";
+<<<<<<< Updated upstream
+=======
+import NewAppShell from "./AppShell";
+import type { ItemNav } from "./Sidebar";
+import type { ModoSidebar } from "./SidebarProvider";
+import type { Acao } from "./permissoes";
+import Topbar from "./Topbar";
+import {
+  dispatchTopbarNew,
+  dispatchTopbarSearch,
+  TOPBAR_PENDING_NEW_KEY,
+} from "./topbar-events";
+>>>>>>> Stashed changes
 
 const navigation = [
   { label: "Início", href: "/", icon: "dashboard" },
@@ -135,17 +148,163 @@ function Icon({ name }: { name: string }) {
   }
 }
 
+<<<<<<< Updated upstream
+=======
+function tituloDaRota(pathname: string) {
+  if (pathname.startsWith("/clientes")) return "Clientes";
+  if (pathname.startsWith("/crm")) return "CRM";
+  if (pathname.startsWith("/funil")) return "Funil";
+  if (pathname.startsWith("/vendas")) return "Vendas";
+  if (pathname.startsWith("/usuarios")) return "Gestão de usuários";
+  if (pathname.startsWith("/configuracoes")) return "Configurações";
+  if (pathname === "/") return "Início";
+  return "Painel de gestão";
+}
+
+type LegacySidebarProps = {
+  pathname: string;
+  mobileOpen: boolean;
+  sidebarCollapsed: boolean;
+  closeMenu: () => void;
+  toggleCollapsed: () => void;
+};
+
+export function LegacySidebar({
+  pathname,
+  mobileOpen,
+  sidebarCollapsed,
+  closeMenu,
+  toggleCollapsed,
+}: LegacySidebarProps) {
+  function isActive(href: string) {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  return (
+    <aside
+      className={`glass-sidebar fixed inset-y-3 left-3 z-50 flex w-[264px] flex-col rounded-2xl p-5 transition-all duration-300 ease-in-out ${
+        mobileOpen ? "translate-x-0" : "-translate-x-[115%]"
+      } lg:translate-x-0 ${
+        sidebarCollapsed ? "lg:w-[84px]" : "lg:w-[264px]"
+      }`}
+    >
+      <div
+        className={`flex items-center pb-9 pt-2 ${
+          sidebarCollapsed
+            ? "justify-center lg:flex-col lg:gap-4"
+            : "justify-between"
+        }`}
+      >
+        <Link
+          href="/"
+          onClick={closeMenu}
+          title="HCMsys"
+          className="flex min-w-0 items-center gap-3"
+        >
+          <div
+            className={`h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-field text-accent ${
+              sidebarCollapsed ? "hidden lg:flex" : "hidden"
+            }`}
+          >
+            <Icon name="spark" />
+          </div>
+
+          <div className={`min-w-0 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+            <Image
+              src="/login-logo.png"
+              alt="Leeh Rodrigues Ateliê"
+              width={800}
+              height={163}
+              className="logo-light h-auto w-[168px]"
+            />
+            <Image
+              src="/login-logo-claro.png"
+              alt="Leeh Rodrigues Ateliê"
+              width={800}
+              height={163}
+              className="logo-dark h-auto w-[168px]"
+            />
+            <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-fg-muted">
+              Gestão de negócio
+            </p>
+          </div>
+        </Link>
+
+        <button
+          type="button"
+          aria-label={sidebarCollapsed ? "Expandir sidebar" : "Recolher sidebar"}
+          aria-expanded={!sidebarCollapsed}
+          onClick={toggleCollapsed}
+          className="hidden rounded-lg p-2 text-fg-muted transition hover:bg-surface-strong hover:text-fg lg:flex"
+        >
+          <Icon name={sidebarCollapsed ? "expand" : "collapse"} />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Fechar menu"
+          onClick={closeMenu}
+          className="rounded-lg p-2 text-fg-muted transition hover:bg-surface-strong lg:hidden"
+        >
+          <Icon name="menu" />
+        </button>
+      </div>
+
+      <div
+        className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-fg-subtle ${
+          sidebarCollapsed ? "lg:hidden" : ""
+        }`}
+      >
+        Menu principal
+      </div>
+
+      <nav className="flex flex-col gap-1.5">
+        {navigation.map((item) => {
+          const active = isActive(item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={closeMenu}
+              title={sidebarCollapsed ? item.label : undefined}
+              aria-current={active ? "page" : undefined}
+              className={`group relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-[13px] font-medium transition-all duration-200 ${
+                sidebarCollapsed ? "lg:justify-center lg:px-0" : ""
+              } ${
+                active
+                  ? "nav-active text-fg"
+                  : "text-fg-muted hover:bg-row-hover hover:text-fg"
+              }`}
+            >
+              {active && (
+                <span className="nav-active-bar absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-full" />
+              )}
+              <Icon name={item.icon} />
+              <span className={sidebarCollapsed ? "lg:hidden" : ""}>
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
+
+>>>>>>> Stashed changes
 export default function AppShell({
   children,
+  modoInicial,
 }: {
   children: React.ReactNode;
+  modoInicial: ModoSidebar;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
 
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [tema, setTema] = useState<"light" | "dark">("light");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -204,6 +363,7 @@ export default function AppShell({
     };
   }, []);
 
+<<<<<<< Updated upstream
   useEffect(() => {
     if (!accountMenuOpen) {
       return;
@@ -238,6 +398,8 @@ export default function AppShell({
     setMobileOpen(false);
   }
 
+=======
+>>>>>>> Stashed changes
   function isActive(href: string) {
     if (href === "/") {
       return pathname === "/";
@@ -285,9 +447,28 @@ export default function AppShell({
     );
   }
 
+  const itens: ItemNav[] = navigation.map((item) => ({
+    href: item.href,
+    rotulo: item.label,
+    icone: <Icon name={item.icon} />,
+  }));
+  const alternadorTema = (
+    <button
+      type="button"
+      aria-label={tema === "dark" ? "Usar tema claro" : "Usar tema escuro"}
+      title={tema === "dark" ? "Tema claro" : "Tema escuro"}
+      onClick={alternarTema}
+      className="btn btn-sm"
+    >
+      <Icon name={tema === "dark" ? "sun" : "moon"} />
+      <span>{tema === "dark" ? "Tema claro" : "Tema escuro"}</span>
+    </button>
+  );
+
   return (
     <div className="app-background min-h-screen text-fg">
       {forbiddenNotice}
+<<<<<<< Updated upstream
       {mobileOpen && (
         <button
           type="button"
@@ -566,11 +747,20 @@ export default function AppShell({
             </button>
           </div>
         </header>
+=======
+      <NewAppShell modoInicial={modoInicial} itens={itens} rodape={alternadorTema}>
+        <Topbar
+          secao="CRM"
+          titulo={tituloDaRota(pathname)}
+          onBuscar={buscaDisponivel ? dispatchTopbarSearch : undefined}
+          onNovo={abrirNovo}
+        />
+>>>>>>> Stashed changes
 
         <main className="px-5 pb-10 pt-3 sm:px-8 lg:px-10">
           <div className="mx-auto w-full max-w-[1440px]">{children}</div>
         </main>
-      </div>
+      </NewAppShell>
     </div>
   );
 }

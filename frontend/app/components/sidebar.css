@@ -1,0 +1,161 @@
+/* app/components/sidebar.css
+   Sidebar estilo Claude: travada | recolhida | espiando | gaveta.
+   Prefixo "sb-" para não colidir com .sidebar/.nav-item já existentes no projeto.
+   A gaveta é decidida por @media (sem esperar o JS), então não há "pulo" ao carregar. */
+
+.sb-app {
+  --sb-w: var(--sidebar-w, 248px);
+  --sb-h: var(--topbar-h, 64px);
+  --sb-btn: var(--h-control-sm, 36px);
+  --sb-gap: var(--sp-2, 8px);
+  display: flex;
+  min-height: 100vh;
+}
+.sb-main { flex: 1; min-width: 0; }
+
+/* Coluna da sidebar (ocupa espaço só quando travada) */
+.sb {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  flex: none;
+  width: var(--sb-w);
+  z-index: 35;
+  transition: width 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sb-corpo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--sb-w);
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--sp-3, 12px) var(--sp-3, 12px);
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+  transition: opacity 0.14s, translate 0.18s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.18s;
+}
+
+/* Cabeçalho: mesma altura da topbar; o texto começa depois do botão (44px + 12px de padding = 56px) */
+.sb-cab {
+  height: var(--sb-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-inline-start: 44px;
+  font-size: var(--fs-lg, 19px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.sb-cab span {
+  padding-bottom: 1px;
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, var(--brand-pink, #f0679f), var(--brand-yellow, #f8d38a)) 1;
+}
+
+.sb-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1, 4px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sb-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3, 12px);
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--sp-3, 12px);
+  border-radius: var(--r-md, 10px);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 14.5px;
+}
+.sb-item:hover,
+.sb-item[aria-current="page"] { background: var(--surface-strong); color: var(--text); }
+.sb-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 9px; bottom: 9px;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--brand-pink, #f0679f), var(--brand-yellow, #f8d38a));
+}
+.sb-rodape {
+  flex: none;
+  padding-top: var(--sp-3, 12px);
+  border-top: 1px solid var(--line);
+}
+.sb-rodape .btn { width: 100%; justify-content: flex-start; }
+
+/* Botão único: fixo, nunca muda de lugar.
+   Seletor com prioridade maior que .btn.icon (que define position: relative). */
+.sb-app .btn.sb-botao {
+  position: fixed;
+  z-index: 36;
+  left: var(--sb-gap);
+  top: calc(env(safe-area-inset-top, 0px) + (var(--sb-h) - var(--sb-btn)) / 2);
+  width: var(--sb-btn);
+  height: var(--sb-btn);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.sb-app .btn.sb-botao svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sb-app .btn.sb-botao:hover { background: var(--surface-strong); }
+.sb-app[data-sb="travada"] .btn.sb-botao { opacity: 0.7; }
+.sb-app .btn.sb-botao:hover,
+.sb-app .btn.sb-botao:focus-visible { opacity: 1; }
+
+/* Zona do mouse na borda esquerda e fundo da gaveta */
+.sb-borda { position: fixed; inset: 0 auto 0 0; width: 8px; z-index: 34; display: none; }
+.sb-vel { position: fixed; inset: 0; z-index: 33; background: rgba(20, 14, 10, 0.4); display: none; }
+
+/* RECOLHIDA (desktop): coluna some; o corpo vira painel flutuante só ao espiar */
+.sb-app[data-sb="recolhida"] .sb { width: 0; }
+.sb-app[data-sb="recolhida"] .sb-corpo { opacity: 0; translate: -4px; visibility: hidden; }
+.sb-app[data-sb="recolhida"][data-peek] .sb-corpo {
+  opacity: 1;
+  translate: 0;
+  visibility: visible;
+  transition-delay: 0s;
+  background: var(--surface-solid, var(--modal, #fffdfb));
+  box-shadow: var(--shadow-lg);
+}
+.sb-app[data-sb="recolhida"] .sb-borda { display: block; }
+/* Topbar desvia do botão quando a sidebar não ocupa a coluna */
+.sb-app[data-sb="recolhida"] .tb-topbar { padding-inline-start: 56px; }
+.sb-app .tb-topbar { transition: padding 0.18s cubic-bezier(0.32, 0.72, 0, 1); }
+
+/* GAVETA (<= 860px ou touch): mesmas regras da recolhida, sem zona de hover, com fundo escurecido */
+@media (max-width: 860px), (hover: none) {
+  .sb-app .sb { width: 0; }
+  .sb-app .sb-corpo { opacity: 0; translate: -4px; visibility: hidden; }
+  .sb-app[data-peek] .sb-corpo {
+    opacity: 1;
+    translate: 0;
+    visibility: visible;
+    transition-delay: 0s;
+    background: var(--surface-solid, var(--modal, #fffdfb));
+    box-shadow: var(--shadow-lg);
+  }
+  .sb-app[data-peek] .sb-vel { display: block; }
+  .sb-app .sb-borda { display: none; }
+  .sb-app .tb-topbar { padding-inline-start: 56px; }
+  .sb-app .btn.sb-botao { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb, .sb-corpo, .sb-app .tb-topbar { transition: none; }
+}
