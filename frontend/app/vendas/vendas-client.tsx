@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTopbarSearch } from "../components/topbar-events";
 import { apiFetch } from "../lib/api";
 
 type Venda = {
@@ -173,8 +174,10 @@ export default function VendasPage() {
   const [vendas, setVendas] = useState<Venda[]>([]);
   const [resumo, setResumo] = useState<ResumoVendas | null>(null);
   const [busca, setBusca] = useState("");
+  const buscaRef = useRef<HTMLInputElement>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  useTopbarSearch(buscaRef);
 
   const carregarVendas = useCallback(async () => {
     try {
@@ -346,6 +349,7 @@ export default function VendasPage() {
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle"
             />
             <input
+              ref={buscaRef}
               type="text"
               value={busca}
               onChange={(event) => setBusca(event.target.value)}

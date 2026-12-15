@@ -2,6 +2,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  consumePendingTopbarNew,
+  TOPBAR_NEW_EVENT,
+  useTopbarSearch,
+} from "../components/topbar-events";
 import { apiFetch } from "../lib/api";
 
 const SEM_VALOR = "(Sem informação)";
@@ -349,8 +354,10 @@ export default function ClientesPage() {
   const [erro, setErro] = useState("");
   const [erroOperacao, setErroOperacao] = useState("");
   const [busca, setBusca] = useState("");
+  const buscaRef = useRef<HTMLInputElement>(null);
   const [statusVisibilidade, setStatusVisibilidade] =
     useState<StatusVisibilidade>("todos");
+  useTopbarSearch(buscaRef);
 
   const [ordenacao, setOrdenacao] =
     useState<Ordenacao>("nome-az");
@@ -576,7 +583,7 @@ export default function ClientesPage() {
     return "bg-field text-accent border-line";
   }
 
-  function abrirNovoCliente() {
+  const abrirNovoCliente = useCallback(() => {
     setErroOperacao("");
     setClienteEditando(null);
     setFormulario({
@@ -584,7 +591,25 @@ export default function ClientesPage() {
       ultimo_contato: new Date().toISOString().slice(0, 10),
     });
     setModalAberto(true);
-  }
+  }, []);
+
+  useEffect(() => {
+    const abrirPelaTopbar = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === "cliente:criar") {
+        abrirNovoCliente();
+      }
+    };
+
+    window.addEventListener(TOPBAR_NEW_EVENT, abrirPelaTopbar);
+    const timer = consumePendingTopbarNew("cliente:criar")
+      ? window.setTimeout(abrirNovoCliente, 0)
+      : undefined;
+
+    return () => {
+      window.removeEventListener(TOPBAR_NEW_EVENT, abrirPelaTopbar);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [abrirNovoCliente]);
 
   function abrirEdicao(cliente: Cliente) {
     setErroOperacao("");
@@ -892,6 +917,7 @@ export default function ClientesPage() {
 
           <div className="flex flex-col gap-3 lg:flex-row">
             <input
+              ref={buscaRef}
               type="text"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}

@@ -112,11 +112,10 @@ export default function Topbar({
     <header className="tb-topbar glass">
       {leading}
 
-      <nav className="tb-titulo" aria-label="Você está em">
-        <span>{secao}</span>
-        <i>/</i>
+      <div className="tb-titulo">
+        <small>{secao}</small>
         <strong>{titulo}</strong>
-      </nav>
+      </div>
 
       {abas && abas.length > 0 && (
         <div className="tb-abas" role="tablist">
