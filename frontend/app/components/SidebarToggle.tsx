@@ -22,7 +22,7 @@ export default function SidebarToggle() {
     <button
       id="sb-botao"
       type="button"
-      className="btn btn-sm sb-botao"
+      className="btn sm icon sb-botao"
       aria-label={rotulo}
       title={`${rotulo} (Ctrl+B)`}
       aria-controls="sb-nav"

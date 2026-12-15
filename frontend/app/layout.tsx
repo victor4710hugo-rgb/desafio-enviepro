@@ -25,9 +25,9 @@ async function CookieAwareAppShell({
 }: {
   children: React.ReactNode;
 }) {
-  const jar = await cookies();
+  const cookieStore = await cookies();
   const modoInicial =
-    jar.get("crm_sidebar")?.value === "recolhida" ? "recolhida" : "travada";
+    cookieStore.get("crm_sidebar")?.value === "recolhida" ? "recolhida" : "travada";
 
   return <AppShell modoInicial={modoInicial}>{children}</AppShell>;
 }

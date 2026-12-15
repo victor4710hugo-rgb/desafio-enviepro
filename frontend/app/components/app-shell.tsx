@@ -204,6 +204,7 @@ export function LegacySidebar({
           >
             <Icon name="spark" />
           </div>
+
           <div className={`min-w-0 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
             <Image
               src="/login-logo.png"
@@ -224,6 +225,7 @@ export function LegacySidebar({
             </p>
           </div>
         </Link>
+
         <button
           type="button"
           aria-label={sidebarCollapsed ? "Expandir sidebar" : "Recolher sidebar"}
@@ -233,15 +235,17 @@ export function LegacySidebar({
         >
           <Icon name={sidebarCollapsed ? "expand" : "collapse"} />
         </button>
+
         <button
           type="button"
           aria-label="Fechar menu"
           onClick={closeMenu}
           className="rounded-lg p-2 text-fg-muted transition hover:bg-surface-strong lg:hidden"
         >
-          <Icon name="close" />
+          <Icon name="menu" />
         </button>
       </div>
+
       <div
         className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-fg-subtle ${
           sidebarCollapsed ? "lg:hidden" : ""
@@ -249,9 +253,11 @@ export function LegacySidebar({
       >
         Menu principal
       </div>
+
       <nav className="flex flex-col gap-1.5">
         {navigation.map((item) => {
           const active = isActive(item.href);
+
           return (
             <Link
               key={item.href}
@@ -427,17 +433,16 @@ export default function AppShell({
     icone: <Icon name={item.icon} />,
   }));
   const alternadorTema = (
-    <div className="flex shrink-0 items-center gap-3">
-      <button
-        type="button"
-        aria-label={tema === "dark" ? "Usar tema claro" : "Usar tema escuro"}
-        title={tema === "dark" ? "Tema claro" : "Tema escuro"}
-        onClick={alternarTema}
-        className="rounded-xl border border-line bg-field p-2.5 text-accent transition hover:bg-surface-strong"
-      >
-        <Icon name={tema === "dark" ? "sun" : "moon"} />
-      </button>
-    </div>
+    <button
+      type="button"
+      aria-label={tema === "dark" ? "Usar tema claro" : "Usar tema escuro"}
+      title={tema === "dark" ? "Tema claro" : "Tema escuro"}
+      onClick={alternarTema}
+      className="btn btn-sm"
+    >
+      <Icon name={tema === "dark" ? "sun" : "moon"} />
+      <span>{tema === "dark" ? "Tema claro" : "Tema escuro"}</span>
+    </button>
   );
 
   return (
@@ -446,6 +451,8 @@ export default function AppShell({
       <NewAppShell modoInicial={modoInicial} itens={itens} rodape={alternadorTema}>
         <Topbar
           secao="CRM"
+          }
+          secao="HCMSys"
           titulo={tituloDaRota(pathname)}
           onBuscar={buscaDisponivel ? dispatchTopbarSearch : undefined}
           onNovo={abrirNovo}
