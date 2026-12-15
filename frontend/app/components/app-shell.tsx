@@ -451,8 +451,6 @@ export default function AppShell({
       <NewAppShell modoInicial={modoInicial} itens={itens} rodape={alternadorTema}>
         <Topbar
           secao="CRM"
-          }
-          secao="HCMSys"
           titulo={tituloDaRota(pathname)}
           onBuscar={buscaDisponivel ? dispatchTopbarSearch : undefined}
           onNovo={abrirNovo}
