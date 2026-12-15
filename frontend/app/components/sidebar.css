@@ -118,8 +118,7 @@
 .sb-app .btn.sb-botao:hover,
 .sb-app .btn.sb-botao:focus-visible { opacity: 1; }
 
-/* Zona do mouse na borda esquerda e fundo da gaveta */
-.sb-borda { position: fixed; inset: 0 auto 0 0; width: 8px; z-index: 34; display: none; }
+/* Fundo da gaveta */
 .sb-vel { position: fixed; inset: 0; z-index: 33; background: rgba(20, 14, 10, 0.4); display: none; }
 
 /* RECOLHIDA (desktop): coluna some; o corpo vira painel flutuante só ao espiar */
@@ -133,7 +132,6 @@
   background: var(--surface-solid, var(--modal, #fffdfb));
   box-shadow: var(--shadow-lg);
 }
-.sb-app[data-sb="recolhida"] .sb-borda { display: block; }
 /* Topbar desvia do botão quando a sidebar não ocupa a coluna */
 .sb-app[data-sb="recolhida"] .tb-topbar { padding-inline-start: 56px; }
 .sb-app .tb-topbar { transition: padding 0.18s cubic-bezier(0.32, 0.72, 0, 1); }
@@ -151,7 +149,6 @@
     box-shadow: var(--shadow-lg);
   }
   .sb-app[data-peek] .sb-vel { display: block; }
-  .sb-app .sb-borda { display: none; }
   .sb-app .tb-topbar { padding-inline-start: 56px; }
   .sb-app .btn.sb-botao { opacity: 1; }
 }

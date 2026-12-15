@@ -17,18 +17,11 @@ type Props = {
 };
 
 function Casca({ itens, rodape, children }: Omit<Props, "modoInicial">) {
-  const { visual, espiando, fecharAgora, aoEntrarGatilho, aoSairGatilho } = useSidebar();
+  const { visual, espiando, fecharAgora } = useSidebar();
 
   return (
     <div className="sb-app" data-sb={visual} data-peek={espiando ? "" : undefined}>
       <Sidebar itens={itens} rodape={rodape} />
-      {/* Faixa de 8px na borda esquerda: zona do mouse para espiar com a sidebar recolhida */}
-      <div
-        className="sb-borda"
-        aria-hidden="true"
-        onPointerEnter={aoEntrarGatilho}
-        onPointerLeave={() => aoSairGatilho()}
-      />
       {/* Fundo escurecido da gaveta */}
       <div className="sb-vel" aria-hidden="true" onClick={fecharAgora} />
       <SidebarToggle />
