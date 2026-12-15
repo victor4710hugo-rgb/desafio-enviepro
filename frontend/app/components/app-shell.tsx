@@ -354,10 +354,6 @@ export default function AppShell({
     };
   }, []);
 
-  function closeMenu() {
-    setMobileOpen(false);
-  }
-
   function isActive(href: string) {
     if (href === "/") {
       return pathname === "/";
