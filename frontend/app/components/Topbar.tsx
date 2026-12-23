@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "../contexts/auth-context";
-import { pode, type Acao } from "./permissoes";
+import { pode, podeAcessarRota, type Acao } from "./permissoes";
 import "./topbar.css";
 
 export type Aba = { id: string; rotulo: string };
@@ -257,14 +257,16 @@ export default function Topbar({
                   </div>
                   <span className="chip chip-mauve">{usuario.papel}</span>
                 </div>
-                <Link
-                  href="/configuracoes"
-                  role="menuitem"
-                  className="tb-item"
-                  onClick={() => conta.setAberto(false)}
-                >
-                  Configurações
-                </Link>
+                {podeAcessarRota(papel, "/configuracoes") && (
+                  <Link
+                    href="/configuracoes"
+                    role="menuitem"
+                    className="tb-item"
+                    onClick={() => conta.setAberto(false)}
+                  >
+                    Configurações
+                  </Link>
+                )}
                 <hr />
                 <button
                   type="button"

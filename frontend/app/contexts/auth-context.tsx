@@ -18,15 +18,33 @@ export type AuthUser = {
   papel: "admin" | "vendedor";
 };
 
+type SessionRefreshResult =
+  | { status: "authenticated"; user: AuthUser }
+  | { status: "unauthenticated" }
+  | { status: "error" };
+
 type AuthContextValue = {
   user: AuthUser | null;
   token: string | null;
   loading: boolean;
+  sessionError: boolean;
   login: (email: string, senha: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<SessionRefreshResult>;
+  retrySession: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+class AuthResponseError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "AuthResponseError";
+  }
+}
 
 function isAuthUser(value: unknown): value is AuthUser {
   return (
@@ -65,13 +83,16 @@ async function erroDaResposta(resposta: Response): Promise<Error> {
       "erro" in corpo &&
       typeof corpo.erro === "string"
     ) {
-      return new Error(`${corpo.erro} (HTTP ${resposta.status})`);
+      return new AuthResponseError(
+        `${corpo.erro} (HTTP ${resposta.status})`,
+        resposta.status,
+      );
     }
   } catch {
-    return new Error(mensagemPadrao);
+    return new AuthResponseError(mensagemPadrao, resposta.status);
   }
 
-  return new Error(mensagemPadrao);
+  return new AuthResponseError(mensagemPadrao, resposta.status);
 }
 
 async function obterUsuario(resposta: Response): Promise<AuthUser> {
@@ -81,7 +102,7 @@ async function obterUsuario(resposta: Response): Promise<AuthUser> {
 
   const corpo: unknown = await resposta.json();
   if (!isAuthUser(corpo)) {
-    throw new Error("Resposta inválida ao validar a sessão");
+    throw new AuthResponseError("Resposta inválida ao validar a sessão", 500);
   }
 
   return corpo;
@@ -91,59 +112,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState(false);
 
   const logout = useCallback(() => {
     window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken(null);
     setUser(null);
+    setSessionError(false);
   }, []);
 
+  const refreshUser = useCallback(async (): Promise<SessionRefreshResult> => {
+    setLoading(true);
+    setSessionError(false);
+
+    const tokenSalvo = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!tokenSalvo) {
+      setToken(null);
+      setUser(null);
+      setLoading(false);
+      return { status: "unauthenticated" };
+    }
+
+    try {
+      const resposta = await apiFetch("/auth/me", { cache: "no-store" });
+      const usuario = await obterUsuario(resposta);
+      setToken(tokenSalvo);
+      setUser(usuario);
+      return { status: "authenticated", user: usuario };
+    } catch (error) {
+      if (error instanceof AuthResponseError && error.status === 401) {
+        logout();
+        return { status: "unauthenticated" };
+      }
+
+      setToken(tokenSalvo);
+      setUser(null);
+      setSessionError(true);
+      return { status: "error" };
+    } finally {
+      setLoading(false);
+    }
+  }, [logout]);
+
+  const retrySession = useCallback(async () => {
+    await refreshUser();
+  }, [refreshUser]);
+
   useEffect(() => {
-    let cancelled = false;
     const handleUnauthorized = () => logout();
 
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
 
-    async function restaurarSessao() {
-      const tokenSalvo = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
-      if (!tokenSalvo) {
-        if (!cancelled) {
-          setLoading(false);
-        }
-        return;
-      }
-
-      try {
-        const resposta = await apiFetch("/auth/me", { cache: "no-store" });
-        const usuario = await obterUsuario(resposta);
-
-        if (!cancelled) {
-          setToken(tokenSalvo);
-          setUser(usuario);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          if (error instanceof Error && error.message.includes("(HTTP 401)")) {
-            logout();
-          } else {
-            setToken(tokenSalvo);
-            setUser(null);
-          }
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void restaurarSessao();
+    void Promise.resolve().then(refreshUser);
 
     return () => {
-      cancelled = true;
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
     };
-  }, [logout]);
+  }, [logout, refreshUser]);
 
   const login = useCallback(async (email: string, senha: string) => {
     setLoading(true);
@@ -170,25 +195,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       window.sessionStorage.setItem(TOKEN_STORAGE_KEY, corpo.token);
 
-      try {
-        const respostaUsuario = await apiFetch("/auth/me", {
-          cache: "no-store",
-        });
-        const usuario = await obterUsuario(respostaUsuario);
-        setToken(corpo.token);
-        setUser(usuario);
-      } catch (error) {
+      const resultado = await refreshUser();
+      if (resultado.status !== "authenticated") {
+        if (resultado.status === "error") {
+          return;
+        }
         logout();
-        throw error;
+        throw new Error("Sessão não autenticada");
       }
     } finally {
       setLoading(false);
     }
-  }, [logout]);
+  }, [logout, refreshUser]);
 
   const value = useMemo(
-    () => ({ user, token, loading, login, logout }),
-    [user, token, loading, login, logout],
+    () => ({
+      user,
+      token,
+      loading,
+      sessionError,
+      login,
+      logout,
+      refreshUser,
+      retrySession,
+    }),
+    [user, token, loading, sessionError, login, logout, refreshUser, retrySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

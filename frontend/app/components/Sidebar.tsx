@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useAuth } from "../contexts/auth-context";
-import { pode, type Acao } from "./permissoes";
+import { pode, podeAcessarRota, type Acao } from "./permissoes";
 import { useSidebar } from "./SidebarProvider";
 
 export type ItemNav = {
@@ -34,7 +34,11 @@ export default function Sidebar({ itens, rodape, marca = "HCMSys" }: Props) {
     fecharAgora();
   }, [pathname, fecharAgora]);
 
-  const visiveis = itens.filter((i) => !i.acao || pode(user?.papel, i.acao));
+  const visiveis = itens.filter(
+    (i) =>
+      podeAcessarRota(user?.papel, i.href) &&
+      (!i.acao || pode(user?.papel, i.acao)),
+  );
 
   return (
     <aside className="sb" aria-label="Barra lateral">

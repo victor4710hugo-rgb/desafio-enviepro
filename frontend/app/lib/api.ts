@@ -5,6 +5,8 @@ export const API_URL = (
 export const AUTH_UNAUTHORIZED_EVENT = "auth:unauthorized";
 export const API_FORBIDDEN_EVENT = "api:forbidden";
 
+let unauthorizedEventDispatched = false;
+
 export async function apiFetch(
   path: string,
   init: RequestInit = {},
@@ -31,15 +33,28 @@ export async function apiFetch(
     headers,
   });
 
+  if (normalizedPath === "auth/login" && response.ok) {
+    unauthorizedEventDispatched = false;
+  }
+
   if (
     response.status === 401 &&
     isAuthenticatedRequest &&
     typeof window !== "undefined"
   ) {
-    window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    window.sessionStorage.removeItem("enviepro_token");
+    if (!unauthorizedEventDispatched) {
+      unauthorizedEventDispatched = true;
+      window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    }
   }
 
-  if (response.status === 403 && typeof window !== "undefined") {
+  if (
+    response.status === 403 &&
+    isAuthenticatedRequest &&
+    normalizedPath !== "auth/me" &&
+    typeof window !== "undefined"
+  ) {
     window.dispatchEvent(new Event(API_FORBIDDEN_EVENT));
   }
 

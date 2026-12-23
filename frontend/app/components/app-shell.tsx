@@ -4,19 +4,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../contexts/auth-context";
 import { API_FORBIDDEN_EVENT } from "../lib/api";
 import NewAppShell from "./AppShell";
 import type { ItemNav } from "./Sidebar";
 import type { ModoSidebar } from "./SidebarProvider";
-import type { Acao } from "./permissoes";
+import { podeAcessarRota, type Acao } from "./permissoes";
 import Topbar from "./Topbar";
 import {
   dispatchTopbarNew,
   dispatchTopbarSearch,
   TOPBAR_PENDING_NEW_KEY,
 } from "./topbar-events";
+
+const ACCESS_DENIED_EVENT = "access:route-denied";
 
 const navigation = [
   { label: "Início", href: "/", icon: "dashboard" },
@@ -297,10 +299,20 @@ export default function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const {
+    user,
+    loading,
+    sessionError,
+    refreshUser,
+    retrySession,
+  } = useAuth();
 
-  const [forbidden, setForbidden] = useState(false);
+  const [avisoAcessoNegado, setAvisoAcessoNegado] = useState(false);
+  const [avisoSomenteNoCrm, setAvisoSomenteNoCrm] = useState(false);
   const [tema, setTema] = useState<"light" | "dark">("light");
+  const redirecionandoLogin = useRef(false);
+  const redirecionandoParaCrm = useRef(false);
+  const processandoForbidden = useRef(false);
 
   // Lê o tema salvo (ou a preferência do sistema) depois da montagem.
   useEffect(() => {
@@ -336,23 +348,110 @@ export default function AppShell({
   }
 
   useEffect(() => {
-    if (loading || pathname === "/login") {
+    if (loading || sessionError || pathname === "/login") {
       return;
     }
 
     if (!user) {
-      router.replace("/login");
+      if (!redirecionandoLogin.current) {
+        redirecionandoLogin.current = true;
+        router.replace("/login");
+      }
+      return;
     }
-  }, [loading, pathname, router, user]);
+
+    redirecionandoLogin.current = false;
+  }, [loading, pathname, router, sessionError, user]);
 
   useEffect(() => {
-    const handleForbidden = () => setForbidden(true);
+    const handleRouteDenied = () => {
+      setAvisoAcessoNegado(true);
+      setAvisoSomenteNoCrm(true);
+    };
+
+    window.addEventListener(ACCESS_DENIED_EVENT, handleRouteDenied);
+    return () => {
+      window.removeEventListener(ACCESS_DENIED_EVENT, handleRouteDenied);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!avisoAcessoNegado) {
+      return;
+    }
+
+    const temporizador = window.setTimeout(() => {
+      setAvisoAcessoNegado(false);
+      setAvisoSomenteNoCrm(false);
+    }, 5000);
+
+    return () => window.clearTimeout(temporizador);
+  }, [avisoAcessoNegado]);
+
+  useEffect(() => {
+    let active = true;
+    const handleForbidden = () => {
+      if (processandoForbidden.current) {
+        return;
+      }
+
+      processandoForbidden.current = true;
+      void (async () => {
+        const resultado = await refreshUser();
+        if (!active || resultado.status !== "authenticated") {
+          return;
+        }
+
+        if (!podeAcessarRota(resultado.user.papel, pathname)) {
+          if (pathname === "/crm" || pathname.startsWith("/crm/")) {
+            setAvisoAcessoNegado(true);
+            setAvisoSomenteNoCrm(false);
+            return;
+          }
+
+          if (!redirecionandoParaCrm.current) {
+            redirecionandoParaCrm.current = true;
+            window.dispatchEvent(new Event(ACCESS_DENIED_EVENT));
+            router.replace("/crm");
+          }
+          return;
+        }
+
+        setAvisoAcessoNegado(true);
+        setAvisoSomenteNoCrm(false);
+      })().finally(() => {
+        processandoForbidden.current = false;
+      });
+    };
 
     window.addEventListener(API_FORBIDDEN_EVENT, handleForbidden);
     return () => {
+      active = false;
       window.removeEventListener(API_FORBIDDEN_EVENT, handleForbidden);
     };
-  }, []);
+  }, [pathname, refreshUser, router]);
+
+  useEffect(() => {
+    if (pathname === "/crm") {
+      redirecionandoParaCrm.current = false;
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname === "/login" || !user) {
+      return;
+    }
+
+    if (podeAcessarRota(user.papel, pathname)) {
+      return;
+    }
+
+    if (!redirecionandoParaCrm.current) {
+      redirecionandoParaCrm.current = true;
+      window.dispatchEvent(new Event(ACCESS_DENIED_EVENT));
+      router.replace("/");
+    }
+  }, [pathname, router, user]);
 
   function isActive(href: string) {
     if (href === "/") {
@@ -388,19 +487,24 @@ export default function AppShell({
     "/vendas",
   ].some((href) => isActive(href));
 
-  const forbiddenNotice = forbidden ? (
+  const forbiddenNotice =
+    avisoAcessoNegado &&
+    (!avisoSomenteNoCrm || pathname === "/crm") ? (
     <div
       role="alert"
       aria-live="assertive"
       className="fixed left-1/2 top-4 z-[100] flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-center justify-between gap-4 rounded-xl border border-rose/25 bg-modal p-4 text-sm text-rose shadow-xl"
     >
       <p>
-        Você não tem permissão para executar esta ação ou acessar este recurso.
+        Você não tem permissão para acessar essa área
       </p>
       <button
         type="button"
         aria-label="Fechar aviso de acesso negado"
-        onClick={() => setForbidden(false)}
+        onClick={() => {
+          setAvisoAcessoNegado(false);
+          setAvisoSomenteNoCrm(false);
+        }}
         className="shrink-0 rounded-lg px-2 py-1 text-fg-muted transition hover:bg-row-hover hover:text-fg"
       >
         Fechar
@@ -410,19 +514,43 @@ export default function AppShell({
 
   if (pathname === "/login") {
     return (
-      <>
-        {forbiddenNotice}
-        {children}
-      </>
+      <>{children}</>
     );
   }
 
-  if (loading || !user) {
+  if (loading) {
     return (
       <main className="app-background flex min-h-screen items-center justify-center text-fg">
-        <p role="status">
-          {loading ? "Verificando sessão..." : "Redirecionando..."}
+        <p role="status">Verificando sessão...</p>
+      </main>
+    );
+  }
+
+  if (sessionError) {
+    return (
+      <main className="app-background flex min-h-screen flex-col items-center justify-center gap-4 text-fg">
+        <p role="alert">
+          Não foi possível validar sua sessão. Verifique sua conexão e tente novamente.
         </p>
+        <button type="button" className="btn btn-sm" onClick={() => void retrySession()}>
+          Tentar novamente
+        </button>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="app-background flex min-h-screen items-center justify-center text-fg">
+        <p role="status">Redirecionando para o login...</p>
+      </main>
+    );
+  }
+
+  if (!podeAcessarRota(user.papel, pathname)) {
+    return (
+      <main className="app-background flex min-h-screen items-center justify-center text-fg">
+        <p role="status">Redirecionando...</p>
       </main>
     );
   }

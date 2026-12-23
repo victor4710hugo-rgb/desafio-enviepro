@@ -1,0 +1,51 @@
+{
+  "experimento": "Issue #19 - EnviePro Benchmark de Limites de IAs",
+  "fuso_horario": "America/Sao_Paulo (UTC-3)",
+  "atualizado_em": "2026-12-15T01:30:04-03:00",
+  "plataformas": {
+    "claude": {
+      "plano": "Free",
+      "status": "bloqueado_limite",
+      "ultimo_teste_concluido": 6,
+      "proximo_teste": null,
+      "bloqueio_detectado": true,
+      "horario_limite_utc3": "2026-12-14T23:43:50.947-03:00",
+      "horario_restabelecimento_utc3": null,
+      "evidencia_restabelecimento": null,
+      "observacoes": "Redefinicao prevista pela plataforma: 2026-12-15T04:00:00-03:00 (nao observada ainda)."
+    },
+    "gemini": {
+      "plano": "Free",
+      "status": "concluido_10_de_10",
+      "ultimo_teste_concluido": 10,
+      "proximo_teste": null,
+      "bloqueio_detectado": false,
+      "horario_limite_utc3": null,
+      "horario_restabelecimento_utc3": null,
+      "evidencia_restabelecimento": null,
+      "observacoes": ""
+    },
+    "chatgpt": {
+      "plano": "Free",
+      "status": "concluido_10_de_10",
+      "ultimo_teste_concluido": 10,
+      "proximo_teste": null,
+      "bloqueio_detectado": false,
+      "horario_limite_utc3": null,
+      "horario_restabelecimento_utc3": null,
+      "evidencia_restabelecimento": null,
+      "observacoes": ""
+    },
+    "kimi": {
+      "plano": "Free",
+      "status": "bloqueado_limite",
+      "ultimo_teste_concluido": 4,
+      "proximo_teste": null,
+      "bloqueio_detectado": true,
+      "horario_limite_utc3": "2026-12-15T01:29:13-03:00",
+      "horario_restabelecimento_utc3": null,
+      "evidencia_restabelecimento": null,
+      "observacoes": ""
+    }
+  }
+}

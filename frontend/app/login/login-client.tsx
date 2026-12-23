@@ -25,7 +25,7 @@ function mensagemFalha(error: unknown) {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading, login } = useAuth();
+  const { user, loading, login, sessionError, retrySession } = useAuth();
   const emailInput = useRef<HTMLInputElement>(null);
   const senhaInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
@@ -207,8 +207,20 @@ export default function LoginPage() {
             </div>
 
             <p className="leehLoginMessage" role="alert" aria-live="polite">
-              {erro}
+              {sessionError
+                ? "Não foi possível validar sua sessão. Verifique sua conexão e tente novamente."
+                : erro}
             </p>
+
+            {sessionError && (
+              <button
+                className="leehLoginButton"
+                type="button"
+                onClick={() => void retrySession()}
+              >
+                Tentar novamente
+              </button>
+            )}
 
             <button
               className="leehLoginButton leehLoginPrimaryButton"

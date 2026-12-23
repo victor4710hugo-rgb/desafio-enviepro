@@ -1,0 +1,16 @@
+{
+  "name": "enviepro-benchmark-ias",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Benchmark automatizado de limites de uso de IAs (Issue #19 - EnviePro)",
+  "type": "module",
+  "scripts": {
+    "validate": "node validate-prompts.mjs",
+    "record": "node record-run.mjs",
+    "reset-quota": "node record-reset.mjs",
+    "report": "node generate-report.mjs"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "^2.9.0"
+  }
+}

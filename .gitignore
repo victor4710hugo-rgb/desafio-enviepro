@@ -18,3 +18,12 @@ backend/*.exe
 # Arquivos do sistema
 .DS_Store
 Thumbs.db
+
+# Dependências (em qualquer subpasta)
+node_modules/
+
+# Arquivos temporários do Word e compactados
+~$*
+*.tmp
+*.zip
+*.rar
